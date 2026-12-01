@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Bakery Planner</title>
+<style>
+:root{
+  --bg:#fbf6ef;--card:#ffffff;--ink:#2f241c;--muted:#8c7b6d;--line:#eee3d6;
+  --accent:#e07a2e;--accent-soft:#fdeedf;--gold:#f5b93a;--gold-soft:#fff5dc;
+  --sweet:#fbe4ee;--sweet-ink:#a23b6b;--bread:#fdebd3;--bread-ink:#9a5a12;
+  --radius:16px;--shadow:0 1px 2px rgba(60,40,20,.05),0 4px 14px rgba(60,40,20,.05)
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0}
+body{font-family:ui-rounded,"SF Pro Rounded",system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;background:var(--bg);color:var(--ink);font-size:15px;line-height:1.35}
+header{padding:22px 18px 6px;max-width:720px;margin:0 auto}
+header h1{margin:0;font-size:24px;letter-spacing:-.2px}
+header p{margin:4px 0 0;color:var(--muted);font-size:14px}
+nav{position:sticky;top:0;z-index:10;background:rgba(251,246,239,.92);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+nav .inner{max-width:720px;margin:0 auto;display:flex;gap:6px;overflow-x:auto;padding:10px 14px;scrollbar-width:none}
+nav .inner::-webkit-scrollbar{display:none}
+nav button{flex:0 0 auto;border:0;background:transparent;color:var(--muted);padding:8px 14px;border-radius:999px;font:inherit;font-weight:650;font-size:14px}
+nav button.on{background:var(--ink);color:#fff}
+main{max-width:720px;margin:0 auto;padding:16px 14px 70px}
+section{display:none}section.on{display:block;animation:fade .18s ease}
+@keyframes fade{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+h2{font-size:17px;margin:22px 4px 10px}
+h2:first-child{margin-top:4px}
+.card{background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);padding:14px}
+.muted{color:var(--muted)}
+.small{font-size:13px}
+.hint{color:var(--muted);font-size:13px;margin:10px 4px 0;line-height:1.45}
+
+/* Lists */
+.list{background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);overflow:hidden}
+.item{border-top:1px solid var(--line)}
+.item:first-child{border-top:0}
+.row{display:flex;align-items:center;gap:12px;padding:12px 14px;cursor:pointer}
+.rank{flex:0 0 30px;height:30px;border-radius:50%;display:grid;place-items:center;font-weight:750;font-size:13px;background:#f4ede4;color:var(--muted)}
+.rank.r1{background:var(--gold);color:#fff}.rank.r2,.rank.r3{background:var(--gold-soft);color:#a3740c}
+.mid{flex:1;min-width:0}
+.name{font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.meta{font-size:13px;color:var(--muted);margin-top:3px;display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.right{text-align:right;flex:0 0 auto}
+.right .v{font-weight:800;font-size:16px}
+.right .u{font-size:12px;color:var(--muted)}
+.pill{display:inline-block;padding:1px 8px;border-radius:999px;font-size:12px;font-weight:650}
+.pill.s{background:var(--sweet);color:var(--sweet-ink)}.pill.b{background:var(--bread);color:var(--bread-ink)}
+.pill.g{background:#eef0f6;color:#556}
+.badge{display:inline-block;padding:1px 7px;border-radius:6px;font-size:11px;font-weight:750;background:var(--gold-soft);color:#a3740c}
+.badge.warn{background:#fde8e8;color:#a33}
+.tap{font-size:12px;color:var(--accent);font-weight:650;margin-top:4px}
+.tap::after{content:"Tap for more info ▾"}
+.item.open .tap::after{content:"Tap to close ▴"}
+.details{display:none;padding:0 14px 14px 56px}
+.item.open .details{display:block}
+.dgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.dbox{background:#faf6f1;border-radius:10px;padding:8px}
+.dbox .k{font-size:11px;color:var(--muted);font-weight:600}
+.dbox .x{font-weight:700;font-size:14px;margin-top:2px}
+.dbox.t{background:#fbf0e3}.dbox.go{background:#fff5d6}.dbox.gl{background:#eef2fb}
+.note{margin-top:8px;font-size:13px;color:#7a5a3a}
+
+/* Controls */
+.controls{display:flex;gap:8px;margin-bottom:10px;flex-wrap:wrap}
+.search{flex:1 1 100%;padding:11px 14px;border:0;border-radius:12px;background:var(--card);box-shadow:var(--shadow);font:inherit}
+.chips{display:flex;gap:6px;flex-wrap:wrap;flex:1}
+.chip{border:1px solid var(--line);background:var(--card);padding:6px 12px;border-radius:999px;font:inherit;font-size:13px;font-weight:650;color:var(--muted)}
+.chip.on{background:var(--accent);border-color:var(--accent);color:#fff}
+select{font:inherit;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink)}
+.sortsel{flex:0 0 auto;align-self:flex-start}
+
+/* Workers */
+.workers{display:grid;gap:10px}
+.wcard{background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);padding:14px}
+.wtop{display:flex;gap:8px;align-items:center}
+.wname{flex:1;font:inherit;font-weight:750;font-size:17px;border:0;padding:4px 0;background:transparent;color:var(--ink);min-width:0}
+.wname:focus{outline:none;border-bottom:2px solid var(--accent)}
+.iconbtn{border:0;background:#f4ede4;color:var(--muted);width:32px;height:32px;border-radius:10px;font-size:15px}
+.wsel{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:10px}
+.wsel label{font-size:11px;color:var(--muted);font-weight:650;display:block;margin-bottom:3px}
+.wsel select{width:100%;padding:8px 6px;font-size:14px}
+.wresult{display:flex;justify-content:space-between;align-items:center;margin-top:12px;background:var(--gold-soft);border-radius:12px;padding:10px 12px}
+.wresult .what{font-weight:750}
+.wresult .how{font-size:12px;color:#8a6a2a}
+.wresult .money{font-weight:800;text-align:right}
+.addbtn{width:100%;margin-top:10px;padding:13px;border:2px dashed #e7d6c3;background:transparent;border-radius:var(--radius);font:inherit;font-weight:700;color:var(--accent)}
+
+/* Perks */
+.two{display:grid;grid-template-columns:1fr;gap:10px}
+@media(min-width:620px){.two{grid-template-columns:1fr 1fr}.dgrid{grid-template-columns:repeat(6,1fr)}}
+.perk{display:flex;justify-content:space-between;align-items:center;padding:10px 14px;border-top:1px solid var(--line);gap:10px}
+.perk:first-of-type{border-top:0}
+.perk .pn{font-weight:700}
+.perk .pd{font-size:12px;color:var(--muted);margin-top:2px}
+.perk .pv{font-weight:800;flex:0 0 auto}
+.listhead{padding:12px 14px 8px;font-weight:750}
+.tiers{display:flex;gap:8px;margin-top:10px}
+.tier{flex:1;border-radius:12px;padding:10px;text-align:center;font-weight:750}
+.tier span{display:block;font-size:12px;font-weight:600;opacity:.75}
+
+/* Settings */
+.set{display:flex;justify-content:space-between;align-items:center;padding:12px 14px;border-top:1px solid var(--line);gap:12px}
+.set:first-child{border-top:0}
+.set input[type=number]{width:80px;font:inherit;padding:8px;border:1px solid var(--line);border-radius:10px;text-align:right}
+.set input[type=checkbox]{width:22px;height:22px;accent-color:var(--accent)}
+.resetbtn{margin-top:12px;width:100%;padding:12px;border:0;border-radius:12px;background:#f4ede4;font:inherit;font-weight:700;color:var(--muted)}
+footer{max-width:720px;margin:10px auto 0;padding:16px 18px 34px;color:var(--muted);font-size:13px;text-align:center;border-top:1px solid var(--line);line-height:1.5}
+</style>
+</head>
+<body>
+<header>
+  <h1>🥐 Bakery Planner</h1>
+  <p>What to bake, who bakes it, and which perks are best</p>
+</header>
+<nav><div class="inner">
+  <button data-tab="workers" class="on">Workers</button>
+  <button data-tab="recipes">Worker Recipes</button>
+  <button data-tab="hand">Hand Baking</button>
+  <button data-tab="perks">Perks</button>
+  <button data-tab="settings">Settings</button>
+</div></nav>
+
+<main>
+<section id="workers" class="on">
+  <h2>Your workers</h2>
+  <div class="workers" id="workerList"></div>
+  <button class="addbtn" id="addWorker">+ Add worker</button>
+  <p class="hint">Set each worker's talent and power-ups to match the game. Tap a name to rename it.</p>
+</section>
+
+<section id="recipes">
+  <div class="controls">
+    <input class="search" id="rSearch" placeholder="Search recipes…">
+    <div class="chips" id="rChips"></div>
+    <select class="sortsel" id="rSort">
+      <option value="best">Most $/hour</option><option value="price">Highest price</option><option value="time">Fastest</option><option value="name">A–Z</option>
+    </select>
+  </div>
+  <div class="list" id="rList"></div>
+  <p class="hint">Money per hour for normal items with no power-ups, including a 5-second walk to the case. Tap a recipe for more.</p>
+</section>
+
+<section id="hand">
+  <div class="controls">
+    <input class="search" id="hSearch" placeholder="Search recipes…">
+    <div class="chips" id="hChips"></div>
+    <select class="sortsel" id="hSort">
+      <option value="best">Most profit/min</option><option value="price">Highest price</option><option value="name">A–Z</option>
+    </select>
+  </div>
+  <div class="list" id="hList"></div>
+  <p class="hint">Profit after ingredients, with a Level 4 oven and Level 5 assembly. Tap a recipe for more. Hand-baking calculations by @ilovethursdays. (updated 11/29/2026).</p>
+</section>
+
+<section id="perks">
+  <h2>Best power-up combos</h2>
+  <div class="list" id="comboList"></div>
+  <p class="hint">Money per hour for one worker baking Panettone with each pair of power-ups.</p>
+
+  <h2>Baker vs cashier</h2>
+  <div class="two">
+    <div class="list"><div class="listhead">🧑‍🍳 Best for bakers</div><div id="bakerPerks"></div></div>
+    <div class="list"><div class="listhead">💰 Best for cashiers</div><div id="cashPerks"></div></div>
+  </div>
+  <p class="hint">The game doesn't say which half of a perk works where. This guesses that "bakes" parts help bakers and "customers pay more" parts help the cashier. A worker with the Cashier talent should go on the register.</p>
+
+  <h2>Special food</h2>
+  <div class="card">
+    <div class="tiers">
+      <div class="tier" style="background:#fbf0e3;color:#9a5a12">Toasty<span>1.1× price</span></div>
+      <div class="tier" style="background:#fff5d6;color:#a3740c">Golden<span>1.5× price</span></div>
+      <div class="tier" style="background:#eef2fb;color:#4a5a8a">Glistening<span>2× price</span></div>
+    </div>
+  </div>
+
+  <h2>All power-ups</h2>
+  <div class="list" id="puList"></div>
+</section>
+
+<section id="settings">
+  <h2>Settings</h2>
+  <div class="list">
+    <div class="set"><div><b>Walk to display case</b><div class="small muted">Average seconds per trip</div></div><input type="number" id="sWalk" min="0" step="0.5"></div>
+    <div class="set"><div><b>Superstar always on</b><div class="small muted">Tick if a Superstar worker isn't in your list</div></div><input type="checkbox" id="sStar"></div>
+  </div>
+  <p class="hint">Fixed from the game: Golden items sell for 1.5×, Skilled Paws and Superstar are +15% speed, and talents only cut bake time (already in the card times).</p>
+  <button class="resetbtn" id="reset">Reset everything</button>
+</section>
+</main>
+<footer>
+  <div style="font-weight:700;color:var(--ink);margin-bottom:6px">Credits</div>
+  <div>Calculations &amp; website: <b>prx</b> (Discord @prxlololo)</div>
+  <div style="margin-top:3px">Hand-baking calculations: Discord <b>@ilovethursdays.</b></div>
+</footer>
+
+<script>
+const B="Bread & Pastry",S="Sweets";
+const RECIPES=[["Flat Bread",B,1,8,5],["Animal Cookies",B,1,8,8],["Sourdough Scones",B,1,8,10],["Buns",B,1,8,12],["Cookie",S,1,10,12],["Bread Loaf",B,1,17,30],
+["Sourdough Breadsticks",B,2,8,18],["Buttermilk Biscuit",B,2,8,20],["Meringue Kisses",S,2,10,20],["Muffin",S,2,10,20],["Pretzel Bun",B,2,8,20],["Chocolate Chip Cookies",S,2,10,25],["Pastel de Nata",S,2,10,25],["Baked Custard",S,2,12,45],["Rustic Sourdough Loaf",B,2,35,120],["Simple Cake",S,2,43,125],["Waffle",S,2,43,125],["Sourdough Focaccia",B,2,38,130],
+["Choux Puff",B,3,8,60],["Sourdough Bagels",B,3,8,68],["Croissant",B,3,8,68],["Pain au Chocolat",B,3,8,70],["Brownie",S,3,10,71],["Puff Sheet",B,3,8,72],["Anpan",B,3,13,101],["Chocolate Tart",B,3,14,104],["Mochi",S,3,16,104],["Apricot Tart",B,3,16,116],["Blueberry Tart",B,3,16,116],["Lemon Tart",B,3,16,116],["Lattice Peony Mooncake",B,3,23,156],["Pound Cake",S,3,81,413],["Apple Pie",B,3,76,450],["Banana Bread",S,3,88,450],["Blueberry Pie",B,3,76,450],["Carrot Cake",S,3,88,450],["Lemon Loaf",S,3,88,450],["Lemon Meringue Pie",B,3,76,450],["Pumpkin Pie",B,3,76,450],
+["Cinnamon Bun",B,4,28,213],["Blondie",S,4,38,243],["Madeleine",S,4,38,243],["Melon Pan",B,4,33,247],["Matcha Egg Tart",B,4,37,274],["Danish",B,4,40,290],["Rose Pear Tart",B,4,53,379],["Matcha Pudding",S,4,69,419],["Sourdough Brioche",B,4,179,1200],["Orange Roll",B,4,190,1275],["Castella Cake",S,4,245,1400],["Cheesecake",S,4,245,1400],["Matcha Bread",B,4,210,1400],["Orange Tart",B,4,227,1515],["Pear Pie",B,4,227,1515],
+["Macaron",S,5,87,650],["Financier",S,5,88,655],["Almond Apricot",S,5,566,4000],["Panettone",B,5,485,4000],["Strawberry Shortcake",S,5,659,4650]].map(r=>({name:r[0],cat:r[1],lvl:r[2],t:r[3],price:r[4]}));
+
+const HAND=[
+["Masterpiece","Tiramisu","6m 45s","3m","15m","6m","9m",5300,1825,3475,386.11,""],
+["Masterpiece","Strawberry Matcha Cake","30s","12s","15m","6m","6m 12s",5020,2016,3004,484.52,"Best assembly recipe, 2nd best overall"],
+["Masterpiece","Matcha Tiramisu","6m 45s","3m","15m","6m","9m",4300,825,3475,386.11,""],
+["Masterpiece","Financier","15m","6m 40s","-","-","6m 40s",3930,1512,2418,362.7,""],
+["Masterpiece","Strawberry Shortcake","15m","6m 40s","-","-","6m 40s",4650,1516,3134,470.1,""],
+["Masterpiece","Almond Apricot","15m","6m 40s","-","-","6m 40s",4000,1572,2428,364.2,""],
+["Masterpiece","Macaron","15m","6m 40s","-","-","6m 40s",3900,1505,2395,359.25,""],
+["Very Hard","Eclair","1m 45s","47s","6m 45s","2m 40s","3m 37s",1452,41,1411,408.98,""],
+["Very Hard","Wedding Cake","90s (3 cakes)","40s","6m 45s","2m 40s","3m 30s",1560,48,1512,453.6,""],
+["Very Hard","Pear Charlotte","6m 45s","3m","6m 45s","2m 40s","5m 40s",3200,921,2279,402.17,""],
+["Very Hard","Orange Cream E…","30s","12s","6m 45s","2m 40s","2m 52s",1500,321,1179,411.28,""],
+["Very Hard","Napoleon Cake","1m 45s","47s","6m 45s","2m 40s","4m 25s",1590,320,1270,287.55,""],
+["Very Hard","Mille-Feuille","1m 45s","47s","6m 45s","2m 40s","4m 25s",1300,30,1270,287.55,""],
+["Very Hard","Matcha Jasmine","6m 45s","3m","6m 45s","2m 40s","5m 40s",3222,1018,2204,388.94,""],
+["Very Hard","Cream Puff","1m 45s","47s","6m 45s","2m 40s","4m 25s",null,null,null,null,""],
+["Very Hard","Matcha Purin","6m 45s","3m","-","-","3m",1676,509,1167,389,""],
+["Very Hard","Matcha Egg Tart","6m 45s","3m","-","-","3m",1644,509,1135,378.33,""],
+["Very Hard","Melon Pan","6m 45s","3m","-","-","3m",1482,307,1175,391.66,""],
+["Very Hard","Matcha Bread","6m 45s","3m","-","-","3m",1400,null,898,299.33,""],
+["Very Hard","Pear Pie","6m 45s","3m","-","-","3m",1515,311,1204,401.33,""],
+["Very Hard","Orange Tart","6m 45s","3m","-","-","3m",1515,307,1208,402.66,""],
+["Very Hard","Orange Roll","6m 45s","3m","-","-","3m",1275,302,973,324.33,""],
+["Very Hard","Cinnamon Bun","6m 45s","3m","-","-","3m",1278,302,976,325.33,""],
+["Very Hard","Madeleine","6m 45s","3m","-","-","3m",1458,316,1142,380.66,""],
+["Very Hard","Castella Cake","6m 45s","3m","-","-","3m",1400,310,1090,363.33,""],
+["Very Hard","Cheesecake","6m 45s","3m","-","-","3m",1400,309,1091,363.67,""],
+["Very Hard","Blondie","?","?","-","-","?",null,null,null,null,""],
+["Very Hard","Rose Pear Tart","6m 45s","3m","-","-","3m",1516,307,1209,403,""],
+["Very Hard","Danish","6m 45s","3m","-","-","3m",1668,311,1357,452.33,"Best Very Hard, but the Hard pies make more"],
+["Hard","Carrot Cake","1m 45s","47s","-","-","47s",450,76,374,477,""],
+["Hard","Pumpkin Pie","1m 45s","47s","-","-","47s",450,71,379,483.82,"!Takes too long to sell"],
+["Hard","Lemon Meringue Pie","1m 45s","47s","-","-","47s",450,71,379,483.82,"!Takes too long to sell"],
+["Hard","Blueberry Pie","1m 45s","47s","-","-","47s",450,71,379,483.82,""],
+["Hard","Apple Pie","1m 45s","47s","-","-","47s",450,67,383,488.93,"Best overall recipe"],
+["Hard","Lemon Loaf","1m 45s","47s","-","-","47s",450,76,374,477,""],
+["Hard","Banana Bread","1m 45s","47s","-","-","47s",450,76,374,477,""],
+["Sourdough","Animal Cookies","6s","2.6s","rise 1m","-","1m 2.6s",40,5.67,34.33,32.9,""],
+["Sourdough","Sourdough Scones","6s","2.6s","rise 1m","-","1m 2.6s",60,5.67,54.33,52.07,""],
+["Sourdough","Sourdough Breadsticks","30s","13.3s","rise 1m","-","1m 13.3s",108,2.67,105.33,86.21,""],
+["Sourdough","Pretzel Bun","30s","13.3s","rise 1m","-","1m 13.3s",120,2.67,117.33,96.04,""],
+["Sourdough","Rustic Sourdough Loaf","30s","13.3s","rise 1m","-","1m 13.3s",120,4.67,115.33,94.4,""],
+["Sourdough","Sourdough Focaccia","30s","13.3s","rise 1m","-","1m 13.3s",130,4.67,125.33,102.58,""],
+["Sourdough","Sourdough Bagels","1m 45s","47s","rise 1m","-","1m 47s",408,12.67,395.33,221.68,""],
+["Sourdough","Sourdough Brioche","6m 45s","3m","rise 1m","-","4m",1200,12.67,1187.33,296.83,""],
+["Sourdough","Panettone","15m","6m 40s","rise 1m","-","7m 40s",4000,1512.67,2487.33,324.43,""]
+].map(r=>({grp:r[0],name:r[1],cook:r[2],oven:r[3],asm:r[4],asm5:r[5],total:r[6],price:r[7],cost:r[8],profit:r[9],ppm:r[10],note:r[11]}));
+
+const GOLD=1.5,SKILL=.15,STAR=.15;
+const TALENTS=[S,B,"Cashier"];
+const PERKS=["(none)","Skilled Paws","Fast Feet","Double Up","Golden Paws","Jackpot","Superstar"];
+const PERK_INFO={"Skilled Paws":["★","Works 15% faster"],"Fast Feet":["★","Runs to the display case twice as fast"],"Double Up":["★★","1 in 8 bakes makes two, 1 in 8 customers pays 50% more"],"Golden Paws":["★★★","1 in 3 bakes is Golden, 1 in 3 customers pays 25% more"],"Jackpot":["★★★★","1 in 20 customers pays triple"],"Superstar":["★★★★","Every worker gets +15% speed when 1+ Superstar is working"]};
+const DEFAULTS={workers:[{name:"Snowy Bunny",talent:S,p1:"Skilled Paws",p2:"Superstar"},{name:"Honey Bear",talent:B,p1:"Double Up",p2:"Fast Feet"},{name:"Black Bear",talent:B,p1:"Jackpot",p2:"Golden Paws"},{name:"Panda",talent:B,p1:"Double Up",p2:"Golden Paws"}],walk:5,starOn:false};
+
+let st=null;
+try{st=JSON.parse(localStorage.getItem("bakeryPlanner2"))}catch(e){}
+if(!st){st=JSON.parse(JSON.stringify(DEFAULTS));try{const old=JSON.parse(localStorage.getItem("bakeryPlanner"));if(old&&old.workers)st.workers=old.workers.map(w=>({name:w.name,talent:w.talent,p1:w.p1,p2:w.p2}))}catch(e){}}
+const save=()=>{try{localStorage.setItem("bakeryPlanner2",JSON.stringify(st))}catch(e){}};
+
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const m2=v=>"$"+v.toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2});
+const m0=v=>"$"+Math.round(v).toLocaleString();
+const mp=v=>"$"+(Math.round(v*100)/100).toLocaleString(undefined,{maximumFractionDigits:2});
+const short=v=>v>=1000?"$"+(v/1000).toFixed(v>=100000?0:1).replace(/\.0$/,"")+"k":m0(v);
+const fmtT=t=>t>=60?Math.floor(t/60)+"m "+(t%60?t%60+"s":"").trim():t+"s";
+const pill=c=>c===S?'<span class="pill s">Sweets</span>':c===B?'<span class="pill b">Bread & Pastry</span>':`<span class="pill g">${esc(c)}</span>`;
+
+/* ---------- math ---------- */
+function perk(n){switch(n){
+  case"Skilled Paws":return{m:1,sp:1+SKILL,w:1};
+  case"Fast Feet":return{m:1,sp:1,w:2};
+  case"Double Up":return{m:(1+1/8)*(1+.5/8),sp:1,w:1};
+  case"Golden Paws":return{m:(1+(GOLD-1)/3)*(1+.25/3),sp:1,w:1};
+  case"Jackpot":return{m:1.1,sp:1,w:1};
+  default:return{m:1,sp:1,w:1}}}
+const starActive=()=>st.starOn||st.workers.some(w=>w.p1==="Superstar"||w.p2==="Superstar");
+function combo(a,b,forceStar){const x=perk(a),y=perk(b);let sp=x.sp*y.sp;if(starActive()||forceStar)sp*=1+STAR;return{m:x.m*y.m,sp,w:x.w*y.w}}
+const perSec=(r,c)=>r.price*c.m/(r.t/c.sp+st.walk/c.w);
+const baseSec=r=>r.price/(r.t+st.walk);
+function bestFor(w){const c=combo(w.p1,w.p2);let best=null,v=-1;RECIPES.forEach(r=>{const x=perSec(r,c);if(x>v){v=x;best=r}});return{r:best,v,c}}
+function rankBy(list,key){list.forEach(a=>a._rank=a[key]==null?null:1+list.filter(b=>b[key]!=null&&b[key]>a[key]+1e-9).length)}
+
+
+/* ---------- workers ---------- */
+function renderWorkers(){
+  const opt=(sel,list)=>list.map(o=>`<option${o===sel?" selected":""}>${esc(o)}</option>`).join("");
+  $("workerList").innerHTML=st.workers.map((w,i)=>{const b=bestFor(w);return`
+  <div class="wcard">
+    <div class="wtop"><input class="wname" data-i="${i}" value="${esc(w.name)}" aria-label="Worker name"><button class="iconbtn rm" data-i="${i}" aria-label="Remove">✕</button></div>
+    <div class="wsel">
+      <div><label>Talent</label><select data-i="${i}" data-k="talent">${opt(w.talent,TALENTS)}</select></div>
+      <div><label>Perk 1</label><select data-i="${i}" data-k="p1">${opt(w.p1,PERKS)}</select></div>
+      <div><label>Perk 2</label><select data-i="${i}" data-k="p2">${opt(w.p2,PERKS)}</select></div>
+    </div>
+    <div class="wresult">
+      <div><div class="what">${w.talent==="Cashier"?"💰 Register, or "+b.r.name:"Bake "+b.r.name}</div><div class="how">${b.c.m.toFixed(2)}× money · ${b.c.sp.toFixed(2)}× speed</div></div>
+      <div class="money">${m0(b.v*3600)}<div class="how">per hour</div></div>
+    </div>
+  </div>`}).join("");
+  document.querySelectorAll("#workerList select").forEach(s=>s.onchange=()=>{st.workers[+s.dataset.i][s.dataset.k]=s.value;save();renderAll()});
+  document.querySelectorAll("#workerList .wname").forEach(el=>el.onchange=()=>{st.workers[+el.dataset.i].name=el.value.trim()||"Worker";save();renderAll()});
+  document.querySelectorAll("#workerList .rm").forEach(el=>el.onclick=()=>{if(st.workers.length>1){st.workers.splice(+el.dataset.i,1);save();renderAll()}});
+}
+
+/* ---------- lists ---------- */
+function chips(id,opts,cur,cb){$(id).innerHTML=opts.map(o=>`<button class="chip${o===cur?" on":""}" data-v="${esc(o)}">${o===""?"All":esc(o)}</button>`).join("");$(id).querySelectorAll(".chip").forEach(c=>c.onclick=()=>cb(c.dataset.v))}
+function bindToggle(listId){$(listId).querySelectorAll(".row").forEach(r=>r.onclick=()=>r.parentElement.classList.toggle("open"))}
+const rankDot=k=>`<div class="rank${k&&k<=3?" r"+k:""}">${k??"?"}</div>`;
+const tierBoxes=p=>p==null?"":`<div class="dbox t"><div class="k">Toasty</div><div class="x">${mp(p*1.1)}</div></div><div class="dbox go"><div class="k">Golden</div><div class="x">${mp(p*1.5)}</div></div><div class="dbox gl"><div class="k">Glistening</div><div class="x">${mp(p*2)}</div></div>`;
+
+let rCat="",rOpen=new Set();
+function renderRecipes(){
+  chips("rChips",["",S,B],rCat,v=>{rCat=v;renderRecipes()});
+  const rows=RECIPES.map(r=>({...r,v:baseSec(r)}));rankBy(rows,"v");
+  const best={};rows.forEach(r=>{if(!best[r.cat]||r.v>best[r.cat])best[r.cat]=r.v});
+  const q=$("rSearch").value.toLowerCase(),sort=$("rSort").value;
+  let list=rows.filter(r=>(!rCat||r.cat===rCat)&&r.name.toLowerCase().includes(q));
+  const f={best:(a,b)=>b.v-a.v,price:(a,b)=>b.price-a.price,time:(a,b)=>a.t-b.t,name:(a,b)=>a.name.localeCompare(b.name)}[sort];list.sort(f);
+  $("rList").innerHTML=list.map(r=>{const tag=r._rank===1?'<span class="badge">⭐ Best overall</span>':r.v===best[r.cat]?'<span class="badge">⭐ Best '+(r.cat===S?"Sweets":"Bread")+'</span>':r._rank<=5?'<span class="badge">Top 5</span>':"";return`
+  <div class="item${rOpen.has(r.name)?" open":""}" data-n="${esc(r.name)}"><div class="row">${rankDot(r._rank)}
+    <div class="mid"><div class="name">${r.name}</div><div class="meta">${pill(r.cat)}<span>⏱ ${fmtT(r.t)}</span><span>${m0(r.price)}</span>${tag}</div><div class="tap"></div></div>
+    <div class="right"><div class="v">${short(r.v*3600)}</div><div class="u">per hour</div></div></div>
+    <div class="details"><div class="dgrid">
+      <div class="dbox"><div class="k">Per second</div><div class="x">${m2(r.v)}</div></div>
+      <div class="dbox"><div class="k">Per minute</div><div class="x">${m2(r.v*60)}</div></div>
+      <div class="dbox"><div class="k">Level</div><div class="x">${r.lvl}</div></div>
+      ${tierBoxes(r.price)}</div></div></div>`}).join("")||'<div class="row muted">No recipes found</div>';
+  $("rList").querySelectorAll(".row").forEach(row=>row.onclick=()=>{const it=row.parentElement,n=it.dataset.n;it.classList.toggle("open");it.classList.contains("open")?rOpen.add(n):rOpen.delete(n)});
+}
+
+let hGrp="",hOpen=new Set();
+function renderHand(){
+  chips("hChips",["","Masterpiece","Very Hard","Hard","Sourdough"],hGrp,v=>{hGrp=v;renderHand()});
+  const rows=HAND.map(h=>({...h}));rankBy(rows,"ppm");
+  const q=$("hSearch").value.toLowerCase(),sort=$("hSort").value;
+  let list=rows.filter(r=>(!hGrp||r.grp===hGrp)&&r.name.toLowerCase().includes(q));
+  const nz=v=>v==null?-1:v;
+  const f={best:(a,b)=>nz(b.ppm)-nz(a.ppm),price:(a,b)=>nz(b.price)-nz(a.price),name:(a,b)=>a.name.localeCompare(b.name)}[sort];list.sort(f);
+  $("hList").innerHTML=list.map(r=>{const warn=r.note.startsWith("!");const note=warn?r.note.slice(1):r.note;
+  const tag=r._rank===1?'<span class="badge">⭐ Best</span>':r._rank&&r._rank<=5?'<span class="badge">Top 5</span>':"";return`
+  <div class="item${hOpen.has(r.name)?" open":""}" data-n="${esc(r.name)}"><div class="row">${rankDot(r._rank)}
+    <div class="mid"><div class="name">${esc(r.name)}</div><div class="meta"><span class="pill g">${r.grp}</span><span>⏱ ${r.total}</span>${tag}${warn?'<span class="badge warn">Slow to sell</span>':""}</div><div class="tap"></div></div>
+    <div class="right"><div class="v">${r.ppm==null?"?":m0(r.ppm)}</div><div class="u">profit/min</div></div></div>
+    <div class="details"><div class="dgrid">
+      <div class="dbox"><div class="k">Price</div><div class="x">${r.price==null?"?":m0(r.price)}</div></div>
+      <div class="dbox"><div class="k">Ingredients</div><div class="x">${r.cost==null?"?":mp(r.cost)}</div></div>
+      <div class="dbox"><div class="k">Profit</div><div class="x">${r.profit==null?"?":mp(r.profit)}</div></div>
+      <div class="dbox"><div class="k">Profit/hour</div><div class="x">${r.ppm==null?"?":short(r.ppm*60)}</div></div>
+      <div class="dbox"><div class="k">Cook</div><div class="x">${r.cook}</div></div>
+      <div class="dbox"><div class="k">Lv4 oven</div><div class="x">${r.oven}</div></div>
+      ${r.asm!=="-"?`<div class="dbox"><div class="k">${r.grp==="Sourdough"?"Rising":"Assembly"}</div><div class="x">${r.asm.replace("rise ","")}</div></div>`:""}
+      ${r.asm5!=="-"?`<div class="dbox"><div class="k">Lv5 assembly</div><div class="x">${r.asm5}</div></div>`:""}
+      ${tierBoxes(r.price)}</div>${note?`<div class="note">${warn?"⚠️ ":"💡 "}${esc(note)}</div>`:""}</div></div>`}).join("")||'<div class="row muted">No recipes found</div>';
+  $("hList").querySelectorAll(".row").forEach(row=>row.onclick=()=>{const it=row.parentElement,n=it.dataset.n;it.classList.toggle("open");it.classList.contains("open")?hOpen.add(n):hOpen.delete(n)});
+}
+
+/* ---------- perks ---------- */
+function renderPerks(){
+  const pan=RECIPES.find(r=>r.name==="Panettone"),P=PERKS.slice(1),list=[];
+  for(let i=0;i<P.length;i++)for(let j=i+1;j<P.length;j++){const a=P[i],b=P[j];list.push({a,b,v:perSec(pan,combo(a,b,a==="Superstar"||b==="Superstar"))})}
+  list.forEach(x=>x.k=1+list.filter(y=>y.v>x.v+1e-9).length);list.sort((x,y)=>y.v-x.v);
+  $("comboList").innerHTML=list.map(c=>`<div class="item"><div class="row" style="cursor:default">${rankDot(c.k)}<div class="mid"><div class="name">${c.a} + ${c.b}</div></div><div class="right"><div class="v">${short(c.v*3600)}</div><div class="u">per hour</div></div></div></div>`).join("");
+  const wt=st.walk;
+  const bake=n=>{const p={"Skilled Paws":{m:1,sp:1+SKILL,w:1},"Fast Feet":{m:1,sp:1,w:2},"Double Up":{m:1+1/8,sp:1,w:1},"Golden Paws":{m:1+(GOLD-1)/3,sp:1,w:1}}[n]||{m:1,sp:1,w:1};return(pan.price*p.m/(pan.t/p.sp+wt/p.w))/(pan.price/(pan.t+wt))};
+  const bk=[["Golden Paws",bake("Golden Paws"),"1 in 3 bakes is Golden"],["Superstar",1+STAR,"Whole bakery bakes faster"],["Skilled Paws",bake("Skilled Paws"),"Bakes faster"],["Double Up",bake("Double Up"),"1 in 8 bakes makes two"],["Fast Feet",bake("Fast Feet"),"Only helps short bakes"],["Jackpot",1,"Does nothing for baking"]].sort((a,b)=>b[1]-a[1]);
+  const ck=[["Superstar",1+STAR,"Whole bakery serves faster"],["Jackpot",1.1,"1 in 20 customers pays triple"],["Golden Paws",1+.25/3,"1 in 3 customers pays 25% more"],["Double Up",1+.5/8,"1 in 8 customers pays 50% more"],["Skilled Paws",null,"Serves faster if a line builds up"],["Fast Feet",1,"Does nothing at the register"]];
+  const perkRows=l=>l.map(p=>`<div class="perk"><div><div class="pn">${p[0]}</div><div class="pd">${p[2]}</div></div><div class="pv">${p[1]==null?"?":"+"+Math.round((p[1]-1)*100)+"%"}</div></div>`).join("");
+  $("bakerPerks").innerHTML=perkRows(bk);$("cashPerks").innerHTML=perkRows(ck);
+  $("puList").innerHTML=P.map(n=>{const x=perk(n);const parts=[];if(x.m!==1)parts.push("+"+Math.round((x.m-1)*100)+"% money");if(x.sp!==1)parts.push("+"+Math.round((x.sp-1)*100)+"% speed");if(x.w!==1)parts.push("2× walk speed");if(n==="Superstar")parts.push("+15% speed for all");
+    return`<div class="perk"><div><div class="pn">${n} <span class="muted small">${PERK_INFO[n][0]}</span></div><div class="pd">${PERK_INFO[n][1]}</div></div><div class="pv small">${parts.join(", ")}</div></div>`}).join("");
+}
+
+/* ---------- settings & wiring ---------- */
+function renderSettings(){$("sWalk").value=st.walk;$("sStar").checked=!!st.starOn}
+function renderAll(){renderWorkers();renderRecipes();renderHand();renderPerks()}
+$("sWalk").oninput=e=>{const v=parseFloat(e.target.value);if(!isNaN(v)&&v>=0){st.walk=v;save();renderAll()}};
+$("sStar").onchange=e=>{st.starOn=e.target.checked;save();renderAll()};
+$("addWorker").onclick=()=>{st.workers.push({name:"Worker "+(st.workers.length+1),talent:S,p1:"(none)",p2:"(none)"});save();renderAll()};
+$("reset").onclick=()=>{st=JSON.parse(JSON.stringify(DEFAULTS));save();renderSettings();renderAll()};
+$("rSearch").oninput=renderRecipes;$("rSort").onchange=renderRecipes;
+$("hSearch").oninput=renderHand;$("hSort").onchange=renderHand;
+document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>{document.querySelectorAll("nav button,section").forEach(x=>x.classList.remove("on"));b.classList.add("on");$(b.dataset.tab).classList.add("on");window.scrollTo({top:0})});
+renderSettings();renderAll();
+</script>
+</body>
+</html>
