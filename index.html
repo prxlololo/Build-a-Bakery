@@ -163,7 +163,7 @@ footer{max-width:720px;margin:10px auto 0;padding:16px 18px 34px;color:var(--mut
     </select>
   </div>
   <div class="list" id="hList"></div>
-  <p class="hint">Profit after ingredients, one item at a time with a Level 4 oven and Level 5 assembly. Ranked by overall money per minute: profit per minute, but never more than about 2 customers a minute can buy. "Per customer" is profit ÷ how many one bake makes, since each customer buys one. Tap a recipe for more.</p>
+  <p class="hint">Profit after ingredients, one item at a time with a Level 4 oven and Level 5 assembly. Ranked by overall money per minute: profit per minute, but never more than about 2 customers a minute can buy. "Per customer" is profit ÷ how many one bake makes, since each customer buys one. Tap a recipe for more. Hand-baking calculations by @ilovethursdays.</p>
 </section>
 
 <section id="perks">
@@ -208,6 +208,7 @@ footer{max-width:720px;margin:10px auto 0;padding:16px 18px 34px;color:var(--mut
 <footer>
   <div style="font-weight:700;color:var(--ink);margin-bottom:6px">Credits</div>
   <div>Bot, website &amp; calculations: <b>prx</b> (Discord @prxlololo)</div>
+  <div style="margin-top:3px">Hand-baking calculations: Discord <b>@ilovethursdays.</b></div>
 </footer>
 
 <script>
@@ -222,7 +223,7 @@ const INGR={"Tiramisu": ["6x Madeleine", "Custard", "Coffee"], "Strawberry Match
 const FLAV={"Danish": [["Rare", ["Apricot", "Blueberry"], 12], ["Legendary", ["Strawberry"], 300]], "Cheesecake": [["Epic", ["Matcha"], 550]], "Melon Pan": [["Epic", ["Matcha"], 90]], "Cream Puff": [["Common", ["Chocolate"], null], ["Rare", ["Lemon"], 12], ["Epic", ["Matcha", "Orange"], 55], ["Legendary", ["Strawberry"], 300]], "Mille-Feuille": [["Epic", ["Matcha"], 560]], "Macaron": [["Common", ["Chocolate"], null], ["Rare", ["Lemon", "Blueberry"], null], ["Epic", ["Vanilla", "Matcha", "Orange", "Pear"], null], ["Legendary", ["Coffee", "Strawberry"], null]], "Financier": [["Epic", ["Matcha"], 120]], "Animal Cookies": [["Epic", ["Cream Cheese"], null]], "Sourdough Scones": [["Epic", ["Cream Cheese"], null]], "Sourdough Breadsticks": [["Epic", ["Cream Cheese"], null]], "Croissant": [["Epic", ["Matcha"], null]], "Mochi": [["Epic", ["Matcha"], null]], "Lattice Peony Mooncake": [["Rare", ["Lemon", "Apricot", "Pumpkin", "Blueberry", "Apple"], 12], ["Epic", ["Matcha"], 135], ["Legendary", ["Chocolate"], 8]]};
 const MIX={"Matcha Egg Tart": "Matcha Custard", "Matcha Purin": "Matcha Custard", "Cheesecake": "Cream Cheese Custard", "Melon Pan": "Vanilla Butter Dough", "Danish": "Cream Cheese Flaky Dough", "Rose Pear Tart": "Pear Butter Dough", "Blondie": "Vanilla Batter", "Madeleine": "Vanilla Batter", "Castella Cake": "Vanilla Whipped Peaks", "Cinnamon Bun": "Cinnamon Dough", "Orange Roll": "Orange Dough", "Orange Tart": "Orange Butter Dough", "Pear Pie": "Pear Flaky Dough", "Matcha Bread": "Matcha Dough", "Carrot Cake": "Carrot Batter", "Lemon Meringue Pie": "Lemon Flaky Dough", "Lemon Loaf": "Lemon Batter", "Banana Bread": "Banana Batter", "Macaron": "Macaron Dough", "Almond Apricot": "Apricot Almond Batter", "Strawberry Shortcake": "Strawberry Batter", "Financier": "Almond Batter", "Animal Cookies": "Snack Dough", "Sourdough Scones": "Snack Dough", "Sourdough Breadsticks": "Lean Dough", "Pretzel Bun": "Lean Dough", "Rustic Sourdough Loaf": "Bread Dough", "Sourdough Focaccia": "Bread Dough", "Sourdough Bagels": "Enriched Dough", "Sourdough Brioche": "Enriched Dough", "Panettone": "Strawberry Enriched Dough", "Buns": "Butter Dough", "Cookie": "Butter Dough", "Chocolate Chip Cookies": "Chocolate Butter Dough", "Buttermilk Biscuit": "Flaky Dough", "Baked Custard": "Custard", "Pastel de Nata": "Custard", "Meringue Kisses": "Whipped Peaks", "Croissant": "Flaky Dough", "Lemon Tart": "Lemon Butter Dough", "Chocolate Tart": "Chocolate Butter Dough", "Pain au Chocolat": "Chocolate Flaky Dough", "Puff Sheet": "Flaky Dough", "Choux Puff": "Choux Dough", "Brownie": "Chocolate Batter", "Pound Cake": "Batter", "Mochi": "Red Bean Custard", "Anpan": "Red Bean Dough", "Lattice Peony Mooncake": "Red Bean Butter Dough", "Apple Pie": "Apple Butter Dough"};
 const SUB={"Custard":"Egg + Milk","Matcha Custard":"Egg + Milk + Matcha","Whipped Peaks":"Egg"};
-const BATCH={"Blondie": 6, "Danish": 6, "Rose Pear Tart": 4, "Melon Pan": 6, "Cinnamon Bun": 6, "Madeleine": 6, "Eclair": 6, "Cream Puff": 6, "Matcha Jasmine": 6, "Macaron": 6, "Financier": 6, "Matcha Egg Tart": 6, "Matcha Purin": 4, "Animal Cookies": 6, "Sourdough Scones": 6, "Sourdough Breadsticks": 6, "Pretzel Bun": 6, "Sourdough Bagels": 6, "Flat Bread": 6, "Buns": 4, "Cookie": 4, "Chocolate Chip Cookies": 6, "Buttermilk Biscuit": 6, "Muffin": 6, "Baked Custard": 4, "Pastel de Nata": 6, "Meringue Kisses": 6, "Croissant": 6, "Lemon Tart": 4, "Blueberry Tart": 4, "Apricot Tart": 4, "Chocolate Tart": 4, "Pain au Chocolat": 6, "Puff Sheet": 3, "Choux Puff": 6, "Brownie": 6, "Mochi": 6, "Anpan": 6, "Lattice Peony Mooncake": 4};
+const BATCH={"Pound Cake": 8, "Blondie": 6, "Danish": 6, "Rose Pear Tart": 4, "Melon Pan": 6, "Cinnamon Bun": 6, "Madeleine": 6, "Eclair": 6, "Cream Puff": 6, "Matcha Jasmine": 6, "Macaron": 6, "Financier": 6, "Matcha Egg Tart": 6, "Matcha Purin": 4, "Animal Cookies": 6, "Sourdough Scones": 6, "Sourdough Breadsticks": 6, "Pretzel Bun": 6, "Sourdough Bagels": 6, "Flat Bread": 6, "Buns": 4, "Cookie": 4, "Chocolate Chip Cookies": 6, "Buttermilk Biscuit": 6, "Muffin": 6, "Baked Custard": 4, "Pastel de Nata": 6, "Meringue Kisses": 6, "Croissant": 6, "Lemon Tart": 4, "Blueberry Tart": 4, "Apricot Tart": 4, "Chocolate Tart": 4, "Pain au Chocolat": 6, "Puff Sheet": 3, "Choux Puff": 6, "Brownie": 6, "Mochi": 6, "Anpan": 6, "Lattice Peony Mooncake": 4};
 function handSteps(r){const ing=INGR[r.name];if(!ing)return[];const cn=BATCH[r.name]?`${BATCH[r.name]}x ${r.name}`:r.name;
   const part=x=>{const m=x.match(/^\d+x (.+)$/),b=m?m[1]:x;return SUB[b]?`${x} (${SUB[b]})`:x};
   if(r.asm!=="-"&&r.grp!=="Sourdough")return[["Make",ing.map(part).join(" + ")],["Assemble",`${r.asm} (Lv5: ${r.asm5}) → ${cn}`]];
@@ -263,7 +264,7 @@ const HAND=[
 ["Hard","Pumpkin Pie","1m 45s","47s","-","-","47s",450,71,379,483.83,"!Takes too long to sell"],
 ["Hard","Lemon Meringue Pie","1m 45s","47s","-","-","47s",450,71,379,483.83,"!Takes too long to sell"],
 ["Hard","Blueberry Pie","1m 45s","47s","-","-","47s",450,71,379,483.83,""],
-["Hard","Apple Pie","1m 45s","47s","-","-","47s",450,67,383,488.94,"Best pie"],
+["Hard","Apple Pie","1m 45s","47s","-","-","47s",450,67,383,488.94,"Best overall: big profit from one customer"],
 ["Hard","Lemon Loaf","1m 45s","47s","-","-","47s",450,76,374,477.45,""],
 ["Hard","Banana Bread","1m 45s","47s","-","-","47s",450,76,374,477.45,""],
 ["Sourdough","Animal Cookies","6s","2.6s","rise 1m","-","1m 2.6s",40,5.67,34.33,32.9,""],
@@ -296,7 +297,7 @@ const HAND=[
 ["Hard","Puff Sheet","1m 45s","47s","-","-","47s",216,11,205,261.7,""],
 ["Hard","Choux Puff","1m 45s","47s","-","-","47s",360,21,339,432.77,""],
 ["Hard","Brownie","1m 45s","47s","-","-","47s",426,26,400,510.64,""],
-["Hard","Pound Cake","1m 45s","47s","-","-","47s",413,16,397,506.81,"Best overall: top money per minute and per customer"],
+["Hard","Pound Cake","1m 45s","47s","-","-","47s",413,16,397,506.81,"Sold in slices (about 8, count not confirmed), so it needs lots of customers"],
 ["Hard","Mochi","1m 45s","47s","-","-","47s",624,259,365,465.96,""],
 ["Hard","Anpan","1m 45s","47s","-","-","47s",606,252,354,451.91,""],
 ["Hard","Lattice Peony Mooncake","1m 45s","47s","-","-","47s",624,257,367,468.51,""]
