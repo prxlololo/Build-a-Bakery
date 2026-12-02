@@ -60,6 +60,13 @@ h2:first-child{margin-top:4px}
 .dbox .k{font-size:11px;color:var(--muted);font-weight:600}
 .dbox .x{font-weight:700;font-size:14px;margin-top:2px}
 .dbox.t{background:#fbf0e3}.dbox.go{background:#fff5d6}.dbox.gl{background:#eef2fb}
+.ingr{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}.ingr:before{content:"🧺 Ingredients";width:100%;font-size:11px;color:var(--muted);font-weight:600}.ing{background:#fdebd6;color:#7a4a1e;border-radius:999px;padding:3px 10px;font-size:13px;font-weight:600}
+.steps{background:#fdf3e6;border-radius:12px;padding:8px 10px;margin-bottom:10px}.steps:before{content:"📖 How to make";display:block;font-size:11px;color:var(--muted);font-weight:600;margin-bottom:4px}.st{display:flex;gap:8px;font-size:13px;padding:3px 0;line-height:1.35}.sn{flex:none;min-width:78px;font-weight:700;color:#a0561c}
+.mix{font-size:13px;color:#7a5a3a;margin:-2px 0 10px}
+.flav{margin-bottom:10px}.flav:before{content:"🍓 Flavors (add one to the mixer)";display:block;font-size:11px;color:var(--muted);font-weight:600;margin-bottom:4px}
+.fl{display:flex;align-items:center;gap:8px;font-size:13px;padding:3px 0}.fl b{margin-left:auto;color:#2e7d4f}
+.ftier{flex:none;font-size:11px;font-weight:700;border-radius:6px;padding:2px 7px;min-width:80px;text-align:center}
+.ftier.common{background:#eee;color:#555}.ftier.rare{background:#dcebff;color:#1f5fbf}.ftier.epic{background:#efe2ff;color:#6a3fbf}.ftier.legendary{background:#fff1c7;color:#9a6a00}
 .note{margin-top:8px;font-size:13px;color:#7a5a3a}
 
 /* Controls */
@@ -151,12 +158,12 @@ footer{max-width:720px;margin:10px auto 0;padding:16px 18px 34px;color:var(--mut
   <div class="controls">
     <input class="search" id="hSearch" placeholder="Search recipes…">
     <div class="chips" id="hChips"></div>
-    <select class="sortsel" id="hSort">
-      <option value="best">Most profit/min</option><option value="price">Highest price</option><option value="name">A–Z</option>
+    <select class="sortsel" id="hSort" autocomplete="off">
+      <option value="best">Best overall</option><option value="fast">Most profit/min</option><option value="cust">Most profit per customer</option><option value="price">Highest price</option><option value="name">A–Z</option>
     </select>
   </div>
   <div class="list" id="hList"></div>
-  <p class="hint">Profit after ingredients, with a Level 4 oven and Level 5 assembly. Tap a recipe for more. Hand-baking calculations by @ilovethursdays. (updated 11/29/2026).</p>
+  <p class="hint">Profit after ingredients, one item at a time with a Level 4 oven and Level 5 assembly. Ranked by overall money per minute: profit per minute, but never more than about 2 customers a minute can buy. "Per customer" is profit ÷ how many one bake makes, since each customer buys one. Tap a recipe for more.</p>
 </section>
 
 <section id="perks">
@@ -201,7 +208,6 @@ footer{max-width:720px;margin:10px auto 0;padding:16px 18px 34px;color:var(--mut
 <footer>
   <div style="font-weight:700;color:var(--ink);margin-bottom:6px">Credits</div>
   <div>Bot, website &amp; calculations: <b>prx</b> (Discord @prxlololo)</div>
-  <div style="margin-top:3px">Hand-baking calculations: Discord <b>@ilovethursdays.</b></div>
 </footer>
 
 <script>
@@ -212,59 +218,96 @@ const RECIPES=[["Flat Bread",B,1,8,5],["Animal Cookies",B,1,8,8],["Sourdough Sco
 ["Cinnamon Bun",B,4,28,213],["Blondie",S,4,38,243],["Madeleine",S,4,38,243],["Melon Pan",B,4,33,247],["Matcha Egg Tart",B,4,37,274],["Danish",B,4,40,290],["Rose Pear Tart",B,4,53,379],["Matcha Pudding",S,4,69,419],["Sourdough Brioche",B,4,179,1200],["Orange Roll",B,4,190,1275],["Castella Cake",S,4,245,1400],["Cheesecake",S,4,245,1400],["Matcha Bread",B,4,210,1400],["Orange Tart",B,4,227,1515],["Pear Pie",B,4,227,1515],
 ["Macaron",S,5,87,650],["Financier",S,5,88,655],["Almond Apricot",S,5,566,4000],["Panettone",B,5,485,4000],["Strawberry Shortcake",S,5,659,4650]].map(r=>({name:r[0],cat:r[1],lvl:r[2],t:r[3],price:r[4]}));
 
+const INGR={"Tiramisu": ["6x Madeleine", "Custard", "Coffee"], "Strawberry Matcha Cake": ["3x Simple Cake", "Matcha Powder", "Strawberry"], "Matcha Tiramisu": ["6x Madeleine", "Custard", "Matcha"], "Financier": ["Flour", "Butter", "Egg", "Almond Flour"], "Strawberry Shortcake": ["Flour", "Butter", "Egg", "Milk", "Strawberry"], "Almond Apricot": ["Flour", "Butter", "Egg", "Almond Flour", "Apricot"], "Macaron": ["Egg", "Almond Flour"], "Eclair": ["6x Choux Puff", "Custard", "Chocolate"], "Wedding Cake": ["3x Simple Cake"], "Pear Charlotte": ["6x Madeleine", "Whipped Peaks", "2x Pear"], "Orange Cream Bars": ["Simple Cake", "Whipped Peaks", "Orange"], "Napoleon Cake": ["3x Puff Sheet", "Custard", "Vanilla"], "Mille-Feuille": ["3x Puff Sheet", "Custard", "Chocolate"], "Matcha Jasmine": ["6x Matcha Egg Tart", "Custard", "Matcha Leaf"], "Cream Puff": ["6x Choux Puff", "Whipped Peaks", "Vanilla"], "Matcha Purin": ["Egg", "Milk", "Matcha"], "Matcha Egg Tart": ["Egg", "Milk", "Matcha"], "Melon Pan": ["Flour", "Vanilla", "Butter"], "Matcha Bread": ["Flour", "Matcha"], "Pear Pie": ["Flour", "Pear", "Butter", "Milk"], "Orange Tart": ["Flour", "Orange", "Butter"], "Orange Roll": ["Flour", "Orange"], "Cinnamon Bun": ["Flour", "Cinnamon"], "Madeleine": ["Flour", "Milk", "Butter", "Egg", "Vanilla"], "Castella Cake": ["Egg", "Vanilla"], "Cheesecake": ["Egg", "Milk", "Cream Cheese"], "Blondie": ["Flour", "Milk", "Butter", "Egg", "Vanilla"], "Rose Pear Tart": ["Flour", "Butter", "Pear"], "Danish": ["Flour", "Milk", "Butter", "Cream Cheese"], "Carrot Cake": ["Flour", "Milk", "Butter", "Egg", "Carrot"], "Pumpkin Pie": ["Flour", "Butter", "Pumpkin", "Milk"], "Lemon Meringue Pie": ["Flour", "Butter", "Lemon", "Milk"], "Blueberry Pie": ["Flour", "Butter", "Blueberry", "Milk"], "Apple Pie": ["Flour", "Butter", "Apple"], "Lemon Loaf": ["Flour", "Milk", "Butter", "Egg", "Lemon"], "Banana Bread": ["Flour", "Milk", "Butter", "Egg", "Banana"], "Animal Cookies": ["Starter (age 1+)", "Butter"], "Sourdough Scones": ["Starter (age 2+)", "Butter"], "Sourdough Breadsticks": ["Starter (age 3+)", "Flour"], "Pretzel Bun": ["Starter (age 4+)", "Flour"], "Rustic Sourdough Loaf": ["Starter (age 5+)", "2x Flour"], "Sourdough Focaccia": ["Starter (age 6+)", "2x Flour"], "Sourdough Bagels": ["Starter (age 7+)", "Flour", "Butter", "Egg"], "Sourdough Brioche": ["Starter (age 8+)", "Flour", "Butter", "Egg"], "Panettone": ["Starter (age 9+)", "Flour", "Butter", "Egg", "Strawberry"], "Bread Loaf": ["Flour"], "Flat Bread": ["Flour"], "Buns": ["Flour", "Butter"], "Cookie": ["Flour", "Butter"], "Chocolate Chip Cookies": ["Flour", "Butter", "Chocolate"], "Buttermilk Biscuit": ["Flour", "Milk", "Butter"], "Muffin": ["Flour", "Milk", "Butter", "Egg"], "Simple Cake": ["Flour", "Milk", "Butter", "Egg"], "Waffle": ["Flour", "Milk", "Butter", "Egg"], "Baked Custard": ["Milk", "Egg"], "Pastel de Nata": ["Egg", "Milk"], "Meringue Kisses": ["Egg"], "Croissant": ["Flour", "Milk", "Butter"], "Lemon Tart": ["Flour", "Butter", "Lemon"], "Blueberry Tart": ["Flour", "Butter", "Blueberry"], "Apricot Tart": ["Flour", "Butter", "Apricot"], "Chocolate Tart": ["Flour", "Butter", "Chocolate"], "Pain au Chocolat": ["Flour", "Milk", "Butter", "Chocolate"], "Puff Sheet": ["Flour", "Milk", "Butter"], "Choux Puff": ["Flour", "Butter", "Milk", "2x Egg"], "Brownie": ["Flour", "Milk", "Butter", "Egg", "Chocolate"], "Pound Cake": ["Flour", "Milk", "Butter", "Egg"], "Mochi": ["Egg", "Milk", "Anko"], "Anpan": ["Flour", "Anko"], "Lattice Peony Mooncake": ["Flour", "Butter", "Anko"]};
+const FLAV={"Danish": [["Rare", ["Apricot", "Blueberry"], 12], ["Legendary", ["Strawberry"], 300]], "Cheesecake": [["Epic", ["Matcha"], 550]], "Melon Pan": [["Epic", ["Matcha"], 90]], "Cream Puff": [["Common", ["Chocolate"], null], ["Rare", ["Lemon"], 12], ["Epic", ["Matcha", "Orange"], 55], ["Legendary", ["Strawberry"], 300]], "Mille-Feuille": [["Epic", ["Matcha"], 560]], "Macaron": [["Common", ["Chocolate"], null], ["Rare", ["Lemon", "Blueberry"], null], ["Epic", ["Vanilla", "Matcha", "Orange", "Pear"], null], ["Legendary", ["Coffee", "Strawberry"], null]], "Financier": [["Epic", ["Matcha"], 120]], "Animal Cookies": [["Epic", ["Cream Cheese"], null]], "Sourdough Scones": [["Epic", ["Cream Cheese"], null]], "Sourdough Breadsticks": [["Epic", ["Cream Cheese"], null]], "Croissant": [["Epic", ["Matcha"], null]], "Mochi": [["Epic", ["Matcha"], null]], "Lattice Peony Mooncake": [["Rare", ["Lemon", "Apricot", "Pumpkin", "Blueberry", "Apple"], 12], ["Epic", ["Matcha"], 135], ["Legendary", ["Chocolate"], 8]]};
+const MIX={"Matcha Egg Tart": "Matcha Custard", "Matcha Purin": "Matcha Custard", "Cheesecake": "Cream Cheese Custard", "Melon Pan": "Vanilla Butter Dough", "Danish": "Cream Cheese Flaky Dough", "Rose Pear Tart": "Pear Butter Dough", "Blondie": "Vanilla Batter", "Madeleine": "Vanilla Batter", "Castella Cake": "Vanilla Whipped Peaks", "Cinnamon Bun": "Cinnamon Dough", "Orange Roll": "Orange Dough", "Orange Tart": "Orange Butter Dough", "Pear Pie": "Pear Flaky Dough", "Matcha Bread": "Matcha Dough", "Carrot Cake": "Carrot Batter", "Lemon Meringue Pie": "Lemon Flaky Dough", "Lemon Loaf": "Lemon Batter", "Banana Bread": "Banana Batter", "Macaron": "Macaron Dough", "Almond Apricot": "Apricot Almond Batter", "Strawberry Shortcake": "Strawberry Batter", "Financier": "Almond Batter", "Animal Cookies": "Snack Dough", "Sourdough Scones": "Snack Dough", "Sourdough Breadsticks": "Lean Dough", "Pretzel Bun": "Lean Dough", "Rustic Sourdough Loaf": "Bread Dough", "Sourdough Focaccia": "Bread Dough", "Sourdough Bagels": "Enriched Dough", "Sourdough Brioche": "Enriched Dough", "Panettone": "Strawberry Enriched Dough", "Buns": "Butter Dough", "Cookie": "Butter Dough", "Chocolate Chip Cookies": "Chocolate Butter Dough", "Buttermilk Biscuit": "Flaky Dough", "Baked Custard": "Custard", "Pastel de Nata": "Custard", "Meringue Kisses": "Whipped Peaks", "Croissant": "Flaky Dough", "Lemon Tart": "Lemon Butter Dough", "Chocolate Tart": "Chocolate Butter Dough", "Pain au Chocolat": "Chocolate Flaky Dough", "Puff Sheet": "Flaky Dough", "Choux Puff": "Choux Dough", "Brownie": "Chocolate Batter", "Pound Cake": "Batter", "Mochi": "Red Bean Custard", "Anpan": "Red Bean Dough", "Lattice Peony Mooncake": "Red Bean Butter Dough", "Apple Pie": "Apple Butter Dough"};
+const SUB={"Custard":"Egg + Milk","Matcha Custard":"Egg + Milk + Matcha","Whipped Peaks":"Egg"};
+const BATCH={"Blondie": 6, "Danish": 6, "Rose Pear Tart": 4, "Melon Pan": 6, "Cinnamon Bun": 6, "Madeleine": 6, "Eclair": 6, "Cream Puff": 6, "Matcha Jasmine": 6, "Macaron": 6, "Financier": 6, "Matcha Egg Tart": 6, "Matcha Purin": 4, "Animal Cookies": 6, "Sourdough Scones": 6, "Sourdough Breadsticks": 6, "Pretzel Bun": 6, "Sourdough Bagels": 6, "Flat Bread": 6, "Buns": 4, "Cookie": 4, "Chocolate Chip Cookies": 6, "Buttermilk Biscuit": 6, "Muffin": 6, "Baked Custard": 4, "Pastel de Nata": 6, "Meringue Kisses": 6, "Croissant": 6, "Lemon Tart": 4, "Blueberry Tart": 4, "Apricot Tart": 4, "Chocolate Tart": 4, "Pain au Chocolat": 6, "Puff Sheet": 3, "Choux Puff": 6, "Brownie": 6, "Mochi": 6, "Anpan": 6, "Lattice Peony Mooncake": 4};
+function handSteps(r){const ing=INGR[r.name];if(!ing)return[];const cn=BATCH[r.name]?`${BATCH[r.name]}x ${r.name}`:r.name;
+  const part=x=>{const m=x.match(/^\d+x (.+)$/),b=m?m[1]:x;return SUB[b]?`${x} (${SUB[b]})`:x};
+  if(r.asm!=="-"&&r.grp!=="Sourdough")return[["Make",ing.map(part).join(" + ")],["Assemble",`${r.asm} (Lv5: ${r.asm5}) → ${cn}`]];
+  const out=[["Mix",ing.join(" + ")+(MIX[r.name]?` → ${MIX[r.name]}`:"")]];
+  if(r.grp==="Sourdough")out.push(["Rise",r.asm.replace("rise ","")]);
+  out.push(["Bake",`${r.cook} (Lv4: ${r.oven}) → ${cn}`]);return out}
 const HAND=[
 ["Masterpiece","Tiramisu","6m 45s","3m","15m","6m","9m",5300,1825,3475,386.11,""],
-["Masterpiece","Strawberry Matcha Cake","30s","12s","15m","6m","6m 12s",5020,2016,3004,484.52,"Best assembly recipe, 2nd best overall"],
+["Masterpiece","Strawberry Matcha Cake","30s","12s","15m","6m","6m 12s",5020,2016,3004,484.52,"Best assembly recipe"],
 ["Masterpiece","Matcha Tiramisu","6m 45s","3m","15m","6m","9m",4300,825,3475,386.11,""],
 ["Masterpiece","Financier","15m","6m 40s","-","-","6m 40s",3930,1512,2418,362.7,""],
 ["Masterpiece","Strawberry Shortcake","15m","6m 40s","-","-","6m 40s",4650,1516,3134,470.1,""],
 ["Masterpiece","Almond Apricot","15m","6m 40s","-","-","6m 40s",4000,1572,2428,364.2,""],
 ["Masterpiece","Macaron","15m","6m 40s","-","-","6m 40s",3900,1505,2395,359.25,""],
-["Very Hard","Eclair","1m 45s","47s","6m 45s","2m 40s","3m 37s",1452,41,1411,408.98,""],
-["Very Hard","Wedding Cake","90s (3 cakes)","40s","6m 45s","2m 40s","3m 30s",1560,48,1512,453.6,""],
-["Very Hard","Pear Charlotte","6m 45s","3m","6m 45s","2m 40s","5m 40s",3200,921,2279,402.17,""],
-["Very Hard","Orange Cream E…","30s","12s","6m 45s","2m 40s","2m 52s",1500,321,1179,411.28,""],
+["Very Hard","Eclair","1m 45s","47s","6m 45s","2m 40s","3m 37s",1452,41,1411,390.14,""],
+["Very Hard","Wedding Cake","90s (3 cakes)","40s","6m 45s","2m 40s","3m 30s",1560,48,1512,432.0,""],
+["Very Hard","Pear Charlotte","6m 45s","3m","6m 45s","2m 40s","5m 40s",3200,921,2279,402.18,""],
+["Very Hard","Orange Cream Bars","30s","12s","6m 45s","2m 40s","2m 52s",1500,321,1179,411.28,""],
 ["Very Hard","Napoleon Cake","1m 45s","47s","6m 45s","2m 40s","4m 25s",1590,320,1270,287.55,""],
 ["Very Hard","Mille-Feuille","1m 45s","47s","6m 45s","2m 40s","4m 25s",1300,30,1270,287.55,""],
 ["Very Hard","Matcha Jasmine","6m 45s","3m","6m 45s","2m 40s","5m 40s",3222,1018,2204,388.94,""],
-["Very Hard","Cream Puff","1m 45s","47s","6m 45s","2m 40s","4m 25s",null,null,null,null,""],
-["Very Hard","Matcha Purin","6m 45s","3m","-","-","3m",1676,509,1167,389,""],
+["Very Hard","Cream Puff","1m 45s","47s","6m 45s","2m 40s","4m 25s",1800,326,1474,333.74,""],
+["Very Hard","Matcha Purin","6m 45s","3m","-","-","3m",1676,509,1167,389.0,""],
 ["Very Hard","Matcha Egg Tart","6m 45s","3m","-","-","3m",1644,509,1135,378.33,""],
-["Very Hard","Melon Pan","6m 45s","3m","-","-","3m",1482,307,1175,391.66,""],
-["Very Hard","Matcha Bread","6m 45s","3m","-","-","3m",1400,null,898,299.33,""],
+["Very Hard","Melon Pan","6m 45s","3m","-","-","3m",1482,307,1175,391.67,""],
+["Very Hard","Matcha Bread","6m 45s","3m","-","-","3m",1400,502,898,299.33,""],
 ["Very Hard","Pear Pie","6m 45s","3m","-","-","3m",1515,311,1204,401.33,""],
-["Very Hard","Orange Tart","6m 45s","3m","-","-","3m",1515,307,1208,402.66,""],
+["Very Hard","Orange Tart","6m 45s","3m","-","-","3m",1515,307,1208,402.67,""],
 ["Very Hard","Orange Roll","6m 45s","3m","-","-","3m",1275,302,973,324.33,""],
 ["Very Hard","Cinnamon Bun","6m 45s","3m","-","-","3m",1278,302,976,325.33,""],
-["Very Hard","Madeleine","6m 45s","3m","-","-","3m",1458,316,1142,380.66,""],
+["Very Hard","Madeleine","6m 45s","3m","-","-","3m",1458,316,1142,380.67,""],
 ["Very Hard","Castella Cake","6m 45s","3m","-","-","3m",1400,310,1090,363.33,""],
 ["Very Hard","Cheesecake","6m 45s","3m","-","-","3m",1400,309,1091,363.67,""],
-["Very Hard","Blondie","?","?","-","-","?",null,null,null,null,""],
-["Very Hard","Rose Pear Tart","6m 45s","3m","-","-","3m",1516,307,1209,403,""],
-["Very Hard","Danish","6m 45s","3m","-","-","3m",1668,311,1357,452.33,"Best Very Hard, but the Hard pies make more"],
-["Hard","Carrot Cake","1m 45s","47s","-","-","47s",450,76,374,477,""],
-["Hard","Pumpkin Pie","1m 45s","47s","-","-","47s",450,71,379,483.82,"!Takes too long to sell"],
-["Hard","Lemon Meringue Pie","1m 45s","47s","-","-","47s",450,71,379,483.82,"!Takes too long to sell"],
-["Hard","Blueberry Pie","1m 45s","47s","-","-","47s",450,71,379,483.82,""],
-["Hard","Apple Pie","1m 45s","47s","-","-","47s",450,67,383,488.93,"Best overall recipe"],
-["Hard","Lemon Loaf","1m 45s","47s","-","-","47s",450,76,374,477,""],
-["Hard","Banana Bread","1m 45s","47s","-","-","47s",450,76,374,477,""],
+["Very Hard","Blondie","6m 45s","3m","-","-","3m",1458,316,1142,380.67,""],
+["Very Hard","Rose Pear Tart","6m 45s","3m","-","-","3m",1516,307,1209,403.0,""],
+["Very Hard","Danish","6m 45s","3m","-","-","3m",1668,311,1357,452.33,"Best Very Hard recipe"],
+["Hard","Carrot Cake","1m 45s","47s","-","-","47s",450,76,374,477.45,""],
+["Hard","Pumpkin Pie","1m 45s","47s","-","-","47s",450,71,379,483.83,"!Takes too long to sell"],
+["Hard","Lemon Meringue Pie","1m 45s","47s","-","-","47s",450,71,379,483.83,"!Takes too long to sell"],
+["Hard","Blueberry Pie","1m 45s","47s","-","-","47s",450,71,379,483.83,""],
+["Hard","Apple Pie","1m 45s","47s","-","-","47s",450,67,383,488.94,"Best pie"],
+["Hard","Lemon Loaf","1m 45s","47s","-","-","47s",450,76,374,477.45,""],
+["Hard","Banana Bread","1m 45s","47s","-","-","47s",450,76,374,477.45,""],
 ["Sourdough","Animal Cookies","6s","2.6s","rise 1m","-","1m 2.6s",40,5.67,34.33,32.9,""],
 ["Sourdough","Sourdough Scones","6s","2.6s","rise 1m","-","1m 2.6s",60,5.67,54.33,52.07,""],
-["Sourdough","Sourdough Breadsticks","30s","13.3s","rise 1m","-","1m 13.3s",108,2.67,105.33,86.21,""],
+["Sourdough","Sourdough Breadsticks","30s","13.3s","rise 1m","-","1m 13.3s",108,2.67,105.33,86.22,""],
 ["Sourdough","Pretzel Bun","30s","13.3s","rise 1m","-","1m 13.3s",120,2.67,117.33,96.04,""],
 ["Sourdough","Rustic Sourdough Loaf","30s","13.3s","rise 1m","-","1m 13.3s",120,4.67,115.33,94.4,""],
-["Sourdough","Sourdough Focaccia","30s","13.3s","rise 1m","-","1m 13.3s",130,4.67,125.33,102.58,""],
+["Sourdough","Sourdough Focaccia","30s","13.3s","rise 1m","-","1m 13.3s",130,4.67,125.33,102.59,""],
 ["Sourdough","Sourdough Bagels","1m 45s","47s","rise 1m","-","1m 47s",408,12.67,395.33,221.68,""],
 ["Sourdough","Sourdough Brioche","6m 45s","3m","rise 1m","-","4m",1200,12.67,1187.33,296.83,""],
-["Sourdough","Panettone","15m","6m 40s","rise 1m","-","7m 40s",4000,1512.67,2487.33,324.43,""]
+["Sourdough","Panettone","15m","6m 40s","rise 1m","-","7m 40s",4000,1512.67,2487.33,324.43,""],
+["Easy","Bread Loaf","6s","2.6s","-","-","2.6s",30,2,28,646.15,"!Fast on paper, but tiny profit per customer"],
+["Easy","Flat Bread","6s","2.6s","-","-","2.6s",30,2,28,646.15,"!Fast on paper, but tiny profit per customer"],
+["Easy","Buns","6s","2.6s","-","-","2.6s",48,7,41,946.15,"!Fast on paper, but tiny profit per customer"],
+["Easy","Cookie","6s","2.6s","-","-","2.6s",48,7,41,946.15,"!Fast on paper, but tiny profit per customer"],
+["Advanced","Chocolate Chip Cookies","30s","13.3s","-","-","13.3s",150,17,133,600.0,""],
+["Advanced","Buttermilk Biscuit","30s","13.3s","-","-","13.3s",120,11,109,491.73,""],
+["Advanced","Muffin","30s","13.3s","-","-","13.3s",120,16,104,469.17,""],
+["Advanced","Simple Cake","30s","13.3s","-","-","13.3s",125,16,109,491.73,""],
+["Advanced","Waffle","30s","13.3s","-","-","13.3s",125,16,109,491.73,""],
+["Advanced","Baked Custard","1m","26.7s","-","-","26.7s",180,9,171,384.27,""],
+["Advanced","Pastel de Nata","30s","13.3s","-","-","13.3s",150,9,141,636.09,""],
+["Advanced","Meringue Kisses","30s","13.3s","-","-","13.3s",120,5,115,518.8,""],
+["Hard","Croissant","1m 45s","47s","-","-","47s",408,11,397,506.81,""],
+["Hard","Lemon Tart","1m 45s","47s","-","-","47s",464,67,397,506.81,""],
+["Hard","Blueberry Tart","1m 45s","47s","-","-","47s",464,67,397,506.81,""],
+["Hard","Apricot Tart","1m 45s","47s","-","-","47s",464,67,397,506.81,""],
+["Hard","Chocolate Tart","1m 45s","47s","-","-","47s",416,17,399,509.36,""],
+["Hard","Pain au Chocolat","1m 45s","47s","-","-","47s",420,21,399,509.36,""],
+["Hard","Puff Sheet","1m 45s","47s","-","-","47s",216,11,205,261.7,""],
+["Hard","Choux Puff","1m 45s","47s","-","-","47s",360,21,339,432.77,""],
+["Hard","Brownie","1m 45s","47s","-","-","47s",426,26,400,510.64,""],
+["Hard","Pound Cake","1m 45s","47s","-","-","47s",413,16,397,506.81,"Best overall: top money per minute and per customer"],
+["Hard","Mochi","1m 45s","47s","-","-","47s",624,259,365,465.96,""],
+["Hard","Anpan","1m 45s","47s","-","-","47s",606,252,354,451.91,""],
+["Hard","Lattice Peony Mooncake","1m 45s","47s","-","-","47s",624,257,367,468.51,""]
 ].map(r=>({grp:r[0],name:r[1],cook:r[2],oven:r[3],asm:r[4],asm5:r[5],total:r[6],price:r[7],cost:r[8],profit:r[9],ppm:r[10],note:r[11]}));
 
 const GOLD=1.5,SKILL=.15,STAR=.15;
+const tsec=t=>{const m=String(t).trim().match(/^(?:(\d+)m)?\s*(?:([\d.]+)s)?$/);return m?(+(m[1]||0))*60+(+(m[2]||0)):NaN};
 const TALENTS=[S,B,"Cashier"];
 const PERKS=["(none)","Skilled Paws","Fast Feet","Double Up","Golden Paws","Jackpot","Superstar"];
 const PERK_INFO={"Skilled Paws":["★","Works 15% faster"],"Fast Feet":["★","Runs to the display case twice as fast"],"Double Up":["★★","1 in 8 bakes makes two, 1 in 8 customers pays 50% more"],"Golden Paws":["★★★","1 in 3 bakes is Golden, 1 in 3 customers pays 25% more"],"Jackpot":["★★★★","1 in 20 customers pays triple"],"Superstar":["★★★★","Every worker gets +15% speed when 1+ Superstar is working"]};
-const DEFAULTS={workers:[{name:"Snowy Bunny",talent:S,p1:"Skilled Paws",p2:"Superstar"},{name:"Honey Bear",talent:B,p1:"Double Up",p2:"Fast Feet"},{name:"Black Bear",talent:B,p1:"Jackpot",p2:"Golden Paws"},{name:"Panda",talent:B,p1:"Double Up",p2:"Golden Paws"}],walk:5,starOn:false};
+const DEFAULTS={workers:[{name:"Snowy Bunny",talent:S,p1:"Skilled Paws",p2:"Superstar"},{name:"Honey Bear",talent:B,p1:"Double Up",p2:"Fast Feet"},{name:"Black Bear",talent:B,p1:"Jackpot",p2:"Golden Paws"},{name:"Panda",talent:B,p1:"Double Up",p2:"Golden Paws"}],walk:5,starOn:false,ovens:4};
 
 let st=null;
 try{st=JSON.parse(localStorage.getItem("bakeryPlanner2"))}catch(e){}
@@ -346,25 +389,26 @@ function renderRecipes(){
 
 let hGrp="",hOpen=new Set();
 function renderHand(){
-  chips("hChips",["","Masterpiece","Very Hard","Hard","Sourdough"],hGrp,v=>{hGrp=v;renderHand()});
-  const rows=HAND.map(h=>({...h}));rankBy(rows,"ppm");
+  chips("hChips",["","Masterpiece","Very Hard","Hard","Advanced","Easy","Sourdough"],hGrp,v=>{hGrp=v;renderHand()});
+  const rows=HAND.map(h=>{const r={...h};r.ovr=r.ppm==null?null:Math.min(r.ppm,r.profit/(BATCH[r.name]||1)*2);return r});rankBy(rows,"ovr");
   const q=$("hSearch").value.toLowerCase(),sort=$("hSort").value;
   let list=rows.filter(r=>(!hGrp||r.grp===hGrp)&&r.name.toLowerCase().includes(q));
   const nz=v=>v==null?-1:v;
-  const f={best:(a,b)=>nz(b.ppm)-nz(a.ppm),price:(a,b)=>nz(b.price)-nz(a.price),name:(a,b)=>a.name.localeCompare(b.name)}[sort];list.sort(f);
+  const pc=r=>r.profit==null?-1:r.profit/(BATCH[r.name]||1);
+  const f={best:(a,b)=>nz(b.ovr)-nz(a.ovr),fast:(a,b)=>nz(b.ppm)-nz(a.ppm),cust:(a,b)=>pc(b)-pc(a),price:(a,b)=>nz(b.price)-nz(a.price),name:(a,b)=>a.name.localeCompare(b.name)}[sort];list.sort(f);
   $("hList").innerHTML=list.map(r=>{const warn=r.note.startsWith("!");const note=warn?r.note.slice(1):r.note;
   const tag=r._rank===1?'<span class="badge">⭐ Best</span>':r._rank&&r._rank<=5?'<span class="badge">Top 5</span>':"";return`
   <div class="item${hOpen.has(r.name)?" open":""}" data-n="${esc(r.name)}"><div class="row">${rankDot(r._rank)}
-    <div class="mid"><div class="name">${esc(r.name)}</div><div class="meta"><span class="pill g">${r.grp}</span><span>⏱ ${r.total}</span>${tag}${warn?'<span class="badge warn">Slow to sell</span>':""}</div><div class="tap"></div></div>
-    <div class="right"><div class="v">${r.ppm==null?"?":m0(r.ppm)}</div><div class="u">profit/min</div></div></div>
-    <div class="details"><div class="dgrid">
+    <div class="mid"><div class="name">${esc(r.name)}</div><div class="meta"><span class="pill g">${r.grp}</span><span>⏱ ${r.total}</span>${tag}${warn?`<span class="badge warn">${/customer/.test(note)?"Low per customer":"Slow to sell"}</span>`:""}</div><div class="tap"></div></div>
+    <div class="right"><div class="v">${r.ovr==null?"?":m0(r.ovr)}</div><div class="u">overall/min</div></div></div>
+    <div class="details">${handSteps(r).length?`<div class="steps">${handSteps(r).map(([k,t],i)=>`<div class="st"><span class="sn">${i+1}. ${k}</span><span>${esc(t)}</span></div>`).join("")}</div>`:""}${FLAV[r.name]?`<div class="flav">${FLAV[r.name].map(([t,it,x])=>`<div class="fl"><span class="ftier ${t.toLowerCase()}">${t}</span>${it.map(esc).join(", ")}${x?`<b>+$${x} each</b>`:""}</div>`).join("")}</div>`:""}<div class="dgrid">
       <div class="dbox"><div class="k">Price</div><div class="x">${r.price==null?"?":m0(r.price)}</div></div>
-      <div class="dbox"><div class="k">Ingredients</div><div class="x">${r.cost==null?"?":mp(r.cost)}</div></div>
+      <div class="dbox"><div class="k">Recipe cost</div><div class="x">${r.cost==null?"?":mp(r.cost)}</div></div>
       <div class="dbox"><div class="k">Profit</div><div class="x">${r.profit==null?"?":mp(r.profit)}</div></div>
-      <div class="dbox"><div class="k">Profit/hour</div><div class="x">${r.ppm==null?"?":short(r.ppm*60)}</div></div>
-      <div class="dbox"><div class="k">Cook</div><div class="x">${r.cook}</div></div>
+      <div class="dbox"><div class="k">Profit/min</div><div class="x">${r.ppm==null?"?":m0(r.ppm)}</div></div><div class="dbox"><div class="k">Per customer</div><div class="x">${r.profit==null?"?":mp(r.profit/(BATCH[r.name]||1))}</div></div><div class="dbox"><div class="k">Profit/hour</div><div class="x">${r.ppm==null?"?":short(r.ppm*60)}</div></div>
+      <div class="dbox"><div class="k">Lv1 oven</div><div class="x">${r.cook}</div></div>
       <div class="dbox"><div class="k">Lv4 oven</div><div class="x">${r.oven}</div></div>
-      ${r.asm!=="-"?`<div class="dbox"><div class="k">${r.grp==="Sourdough"?"Rising":"Assembly"}</div><div class="x">${r.asm.replace("rise ","")}</div></div>`:""}
+      ${r.asm!=="-"?`<div class="dbox"><div class="k">${r.grp==="Sourdough"?"Rising":"Lv1 assembly"}</div><div class="x">${r.asm.replace("rise ","")}</div></div>`:""}
       ${r.asm5!=="-"?`<div class="dbox"><div class="k">Lv5 assembly</div><div class="x">${r.asm5}</div></div>`:""}
       ${tierBoxes(r.price)}</div>${note?`<div class="note">${warn?"⚠️ ":"💡 "}${esc(note)}</div>`:""}</div></div>`}).join("")||'<div class="row muted">No recipes found</div>';
   $("hList").querySelectorAll(".row").forEach(row=>row.onclick=()=>{const it=row.parentElement,n=it.dataset.n;it.classList.toggle("open");it.classList.contains("open")?hOpen.add(n):hOpen.delete(n)});
@@ -408,6 +452,7 @@ function renderCashPairs(){
   pairs.sort((x,y)=>y.v-x.v||y.f-x.f);
   $("cashPairs").innerHTML=pairs.slice(0,5).map((c,i)=>`<div class="item"><div class="row" style="cursor:default">${rankDot(i+1)}<div class="mid"><div class="name">${c.a} + ${c.b}</div><div class="meta">with the Cashier talent</div></div><div class="right"><div class="v">${pctTxt(c.v)}</div><div class="u">customers pay</div></div></div></div>`).join("");
 }
+try{$("hSort").value="best"}catch(e){}
 function renderAll(){renderWorkers();renderRecipes();renderHand();renderPerks();renderCashPairs()}
 $("sWalk").oninput=e=>{const v=parseFloat(e.target.value);if(!isNaN(v)&&v>=0){st.walk=v;save();renderAll()}};
 $("sStar").onchange=e=>{st.starOn=e.target.checked;save();renderAll()};
