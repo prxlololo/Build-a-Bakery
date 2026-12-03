@@ -123,6 +123,11 @@ select{font:inherit;padding:8px 10px;border:1px solid var(--line);border-radius:
 .set input[type=checkbox]{width:22px;height:22px;accent-color:var(--accent)}
 .resetbtn{margin-top:12px;width:100%;padding:12px;border:0;border-radius:12px;background:#f4ede4;font:inherit;font-weight:700;color:var(--muted)}
 footer{max-width:720px;margin:10px auto 0;padding:16px 18px 34px;color:var(--muted);font-size:13px;text-align:center;border-top:1px solid var(--line);line-height:1.5}
+.npc{flex:0 0 46px;width:46px;height:46px;border-radius:12px;object-fit:cover;background:#f4ede4}
+.qo{display:flex;gap:10px;padding:8px 0;border-top:1px solid var(--line);font-size:14px}.qo:first-child{border-top:0}
+.qn{flex:0 0 24px;height:24px;border-radius:50%;background:var(--accent-soft);color:var(--accent);display:grid;place-items:center;font-size:12px;font-weight:750}
+.qr{font-size:13px;color:var(--muted);margin-top:2px}.qw{font-size:12px;color:#8a5cc2;margin-top:2px}
+.qnote{background:var(--gold-soft);border-radius:10px;padding:8px 10px;font-size:13px;margin-top:8px}
 </style>
 </head>
 <body>
@@ -135,6 +140,7 @@ footer{max-width:720px;margin:10px auto 0;padding:16px 18px 34px;color:var(--mut
   <button data-tab="recipes">Worker Recipes</button>
   <button data-tab="hand">Hand Baking</button>
   <button data-tab="perks">Perks</button>
+  <button data-tab="quests">Quests</button>
   <button data-tab="settings">Settings</button>
 </div></nav>
 
@@ -167,7 +173,7 @@ footer{max-width:720px;margin:10px auto 0;padding:16px 18px 34px;color:var(--mut
     </select>
   </div>
   <div class="list" id="hList"></div>
-  <p class="hint">Profit after ingredients, one item at a time with a Level 4 oven and Level 5 assembly. Ranked by overall money per minute: profit per minute, but never more than about 2 customers a minute can buy. "Per customer" is profit ÷ how many one bake makes, since each customer buys one. Tap a recipe for more. Hand-baking calculations by @ilovethursdays.</p>
+  <p class="hint">Profit after ingredients, one item at a time with a Level 4 oven and Level 5 assembly. Ranked by overall money per minute: profit per minute, but never more than about 2 customers a minute can buy. "Per customer" is profit ÷ how many one bake makes, since each customer buys one. Tap a recipe for more.</p>
 </section>
 
 <section id="perks">
@@ -199,6 +205,11 @@ footer{max-width:720px;margin:10px auto 0;padding:16px 18px 34px;color:var(--mut
   <div class="list" id="puList"></div>
 </section>
 
+<section id="quests">
+  <div class="list" id="qList"></div>
+  <p class="hint">Neighbours give you orders. Finish them in order for cash, furniture and ingredients. Quests don't reset, so each reward is one-time. ⏳ means you have to wait (or grow your Starter) before the next order. Tap someone to see their orders.</p>
+</section>
+
 <section id="settings">
   <h2>Settings</h2>
   <div class="list">
@@ -213,7 +224,6 @@ footer{max-width:720px;margin:10px auto 0;padding:16px 18px 34px;color:var(--mut
   <a href="https://discord.gg/VptWQyrkB" target="_blank" rel="noopener" style="display:inline-block;background:#5865F2;color:#fff;font-weight:700;text-decoration:none;padding:10px 18px;border-radius:999px;margin-bottom:14px">💬 Join our Discord</a>
   <div style="font-weight:700;color:var(--ink);margin-bottom:6px">Credits</div>
   <div>Bot, website &amp; calculations: <b>prx</b> (Discord @prxlololo)</div>
-  <div style="margin-top:3px">Hand-baking calculations: Discord <b>@ilovethursdays.</b></div>
 </footer>
 
 <script>
@@ -472,12 +482,23 @@ document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest
   try{navigator.clipboard.writeText(url).then(done,()=>{prompt("Copy this link:",url)})}catch(err){prompt("Copy this link:",url)}},true);
 function openFromHash(){const h=decodeURIComponent(location.hash.slice(1));if(!h)return;const [tab,slug]=h.split("/");
   const btn=document.querySelector(`nav button[data-tab="${tab}"]`);if(!btn)return;btn.click();if(!slug)return;
+  if(tab==="quests"){qOpen.add(slug);renderQuests();const q=document.querySelector(`#qList .item[data-q="${CSS.escape(slug)}"]`);if(q)setTimeout(()=>q.scrollIntoView({behavior:"smooth",block:"start"}),60);return}
   const src=tab==="hand"?HAND:tab==="recipes"?RECIPES:null;if(!src)return;const it=src.find(r=>slugOf(r.name)===slug);if(!it)return;
   if(tab==="hand"){hGrp="";$("hSearch").value="";hOpen.add(it.name);renderHand()}else{rCat="";$("rSearch").value="";rOpen.add(it.name);renderRecipes()}
   const el=document.querySelector(`#${tab==="hand"?"hList":"rList"} .item[data-n="${CSS.escape(it.name)}"]`);
   if(el){setTimeout(()=>{el.scrollIntoView({behavior:"smooth",block:"center"});el.classList.add("flash");setTimeout(()=>el.classList.remove("flash"),2000)},60)}}
 window.addEventListener("hashchange",openFromHash);
-function renderAll(){renderWorkers();renderRecipes();renderHand();renderPerks();renderCashPairs()}
+
+const QUESTS=[{"k": "juniper", "name": "Juniper", "job": "Wedding Planner", "emo": "💐", "where": "In the city", "total": "$63,500", "orders": [["Croissant", "$200, Rose", ""], ["10x Croissant", "$1,000, 3x Pink Rose", ""], ["5x Simple Cake", "$800, 2x Glass Candle, 4x Tall Candle", ""], ["Wedding Cake", "$3,000, Wedding Flower Pot", "8h"], ["20x Simple Cake", "$3,500, 3x White Rose, 3x Rose", ""], ["4x Wedding Cake", "$10,000, 4x Pink Rose, 4x White Rose", ""], ["6x Wedding Cake", "$15,000, Antoinette Chair", "8h"], ["10x Wedding Cake", "$30,000, Rose Arch", ""]], "note": "Wedding Shop: Pink Rose, Wedding Flower Pot, White Rose, Rose Arch"}, {"k": "levi", "name": "Levi", "job": "Sourdough Baker", "emo": "🥖", "where": "At the Homestead", "total": "$65,655", "orders": [["3x Animal Cookies", "$75", "Starter age 2"], ["12x Sourdough Scones", "$180, Barrel", ""], ["12x Animal Cookies", "$150", "Starter age 3"], ["18x Sourdough Breadsticks", "$500", "Starter age 4"], ["12x Pretzel Bun", "$350", ""], ["24x Pretzel Bun", "$700", "Starter age 5"], ["5x Rustic Sourdough Loaf", "$900", "Starter age 6"], ["6x Sourdough Focaccia", "$1,200", ""], ["8x Rustic Sourdough Loaf", "$1,400", "Starter age 7"], ["24x Sourdough Bagels", "$2,500", "Starter age 8"], ["4x Sourdough Brioche", "$7,200", ""], ["8x Sourdough Brioche", "$14,500, Strawberry", "Starter age 9"], ["Panettone", "$6,000", ""], ["5x Panettone", "$30,000, 4x Blue Lined Display Plate", ""]], "note": "Levi gives you the Starter Jar"}, {"k": "otis", "name": "Otis", "job": "Orchard Keeper", "emo": "🐻", "where": "At the Orchard", "total": "$12,750", "orders": [["6x Pear", "$100", ""], ["6x Orange", "$150", ""], ["3x Rose Pear Tart", "$1,600, 8x Picket Fence", "8h"], ["6x Rose Pear Tart", "$3,200, Rustic Planter", ""], ["2x Orange Roll", "$3,600, Rocking Chair", "8h"], ["Pear Charlotte", "$4,100, 3x Sunflower", ""], ["6x Orange Cream Bars", "Mini Windmill", ""]], "note": "Orchard Shop: Rocking Chair, Mini Windmill"}, {"k": "paula", "name": "Paula", "job": "Rancher", "emo": "🐄", "where": "In the barn", "total": "$33,000", "orders": [["Chore: clear barn cobwebs (4)", "Wagon Wheel", ""], ["4x Apple Pie", "$2,000, 2x Rustic Stool", ""], ["3x Pear Pie", "$4,500, 2x Barrel", ""], ["3x Orange Tart", "$4,500, Rustic Bar Table", "8h"], ["4x Blueberry Pie", "$2,000, Rustic Armchair", ""], ["6x Pumpkin Pie", "$2,500, Rustic Bench", ""], ["6x Lemon Meringue Pie", "Rustic Porch Swing", "8h"], ["Chore: clear loft cobwebs (4)", "$2,500, Wagon Wheel", ""], ["8x Apple Pie", "$3,500, Rustic Bar", ""], ["6x Orange Tart", "$8,500, Rustic Rack", ""], ["8x Pear Pie", "Rustic Hutch", "8h"], ["6x Blueberry Pie", "$3,000, 4x Rustic Stool", ""], ["10x Apple Pie", "6x String Light Pole", ""]], "note": "Barn Sale: all the Rustic furniture, Wagon Wheel, Barrel, String Light Pole"}, {"k": "jerry", "name": "Jerry", "job": "Tea Picker", "emo": "🍵", "where": "At the tea field", "total": "$10,500", "orders": [["Chore: put up shade nets (3)", "No reward", ""], ["8x Matcha Leaf", "No reward", ""], ["Chore: grind leaves at the mill (4)", "4x Matcha Powder", ""], ["3x Matcha Bread", "2x Paper Lantern", ""], ["6x Matcha Financier", "$4,500", "8h"], ["12x Matcha Melon Pan", "6x Hanok Wall", ""], ["12x Matcha Egg Tart", "$3,000", "8h"], ["8x Matcha Purin", "$3,000", ""], ["10x Matcha Bread", "Hanok Gate", ""]], "note": "Tea Stall: Paper Lantern, Hanok Wall, Hanok Gate"}, {"k": "bo", "name": "Old Bo", "job": "Gardener", "emo": "🐼", "where": "In the garden", "total": "$3,000", "orders": [["6x Anko", "2x Garden Rock", ""], ["4x Anpan", "Stone Lantern", "8h"], ["6x Mochi", "$3,000", ""], ["8x Anpan", "Garden Pond", "2h"], ["4x Lattice Peony Mooncake", "Bonsai", ""]], "note": "Garden Shop: Garden Rock, Stone Lantern, Garden Pond, Bonsai"}, {"k": "seol", "name": "Master Seol", "job": "Tea Master", "emo": "🧘", "where": "Above the waterfall", "total": "$900", "orders": [["3x Matcha Mochi", "$300", ""], ["Matcha Cheesecake", "$600", "16h"], ["6x Jasmine Matcha Egg Tart", "5x Matcha Powder", ""], ["Matcha Tiramisu", "10x Vanilla", ""], ["Matcha Mille-Feuille", "Matcha Mill", ""]], "note": "Needs an Assembly Bench before he'll talk recipes"}, {"k": "cat", "name": "The Barn Cat", "job": "", "emo": "🐱", "where": "In the barn", "total": "Gifts only", "orders": [["Croissant", "Yarn Basket", "8h"], ["Pain au Chocolat", "5x Vanilla", "8h"], ["Danish", "10x Cinnamon, 10x Cream Cheese", "8h"], ["Cheesecake", "Strawberry, Coffee, Almond", "8h"], ["Strawberry Shortcake", "?", ""]], "note": "No cash, but great ingredient gifts"}];const TEA={"levels": [[0, "1m", "None"], [5, "55s", "2x Floor Cushion"], [20, "50s", "Tea Set, Small Soban"], [60, "40s", "Soban, 2x Floor Cushion"], [150, "35s", "Paper Divider, Tea Whisk"], [300, "30s", "Tea Cabinet, Painted Vase"]], "guests": [["Poppy", "Matcha Bread", 1], ["Basil", "Matcha Financier", 5], ["Saffron", "Mochi", 12], ["Old Bo", "Anpan", 20], ["Levi", "Matcha Cheesecake", 40], ["Mina", "Matcha Purin", 60], ["Dot", "Matcha Egg Tart", 90], ["Otis", "Matcha Melon Pan", 120], ["Juniper", "Matcha Mochi", 150], ["Coco", "Matcha Tiramisu", 220], ["Mystery guest", "Matcha Mille-Feuille", 280]]};const qOpen=new Set();
+function qReward(r){if(r==="No reward")return"🚫 No reward";if(r==="?")return"❔ Not known yet";const p=r.split(/,\s+/);const c=p.filter(x=>x.startsWith("$")),g=p.filter(x=>!x.startsWith("$"));return[c.length?"💵 "+c[0]:"",g.length?"🎁 "+g.join(", "):""].filter(Boolean).join(" · ")}
+function renderQuests(){const rows=QUESTS.map(q=>{const open=qOpen.has(q.k);
+  const body=open?`<div style="padding:0 14px 12px">${q.orders.map((o,i)=>`<div class="qo"><div class="qn">${i+1}</div><div><b>${o[0]}</b><div class="qr">${qReward(o[1])}</div>${o[2]?`<div class="qw">⏳ then ${o[2].startsWith("Starter")?"grow "+o[2]:"wait "+o[2]}</div>`:""}</div></div>`).join("")}${q.note?`<div class="qnote">💡 ${q.note}</div>`:""}</div>`:"";
+  return `<div class="item" data-q="${q.k}"><div class="row"><img class="npc" src="npc-${q.k}.png" alt="" onerror="this.replaceWith(Object.assign(document.createElement('div'),{className:'npc',style:'display:grid;place-items:center;font-size:24px',textContent:'${q.emo}'}))"><div style="flex:1;min-width:0"><b>${q.emo} ${q.name}</b><div class="meta">${q.job?q.job+" · ":""}📍 ${q.where}</div></div><div class="right"><b>${q.total}</b><div class="u">${q.orders.length} orders</div></div></div>${body}</div>`}).join("");
+  const tOpen=qOpen.has("tea");
+  const tea=`<div class="item" data-q="tea"><div class="row"><img class="npc" src="npc-yun.png" alt="" onerror="this.style.visibility='hidden'"><div style="flex:1"><b>🫖 Miss Yun's Tea House</b><div class="meta">Guest book · signatures unlock gifts</div></div></div>${tOpen?`<div style="padding:0 14px 12px"><div class="qr" style="margin-bottom:6px">Guests sign after eating from your sweets tray. One bowl of matcha serves 5.</div>${TEA.levels.map(l=>`<div class="qo"><div class="qn">✍️</div><div><b>${l[0]} signatures</b><div class="qr">Guest every ${l[1]} · 🎁 ${l[2]}</div></div></div>`).join("")}<div class="qnote">👥 ${TEA.guests.map(g=>`<b>${g[0]}</b> (${g[2]}) loves ${g[1]}`).join(" · ")}</div></div>`:""}</div>`;
+  $("qList").innerHTML=rows+tea;
+  document.querySelectorAll("#qList .row").forEach(r=>r.onclick=()=>{const k=r.parentElement.dataset.q;qOpen.has(k)?qOpen.delete(k):qOpen.add(k);renderQuests()})}
+function renderAll(){renderWorkers();renderRecipes();renderHand();renderPerks();renderCashPairs();renderQuests()}
 $("sWalk").oninput=e=>{const v=parseFloat(e.target.value);if(!isNaN(v)&&v>=0){st.walk=v;save();renderAll()}};
 $("sStar").onchange=e=>{st.starOn=e.target.checked;save();renderAll()};
 $("addWorker").onclick=()=>{st.workers.push({name:"Worker "+(st.workers.length+1),talent:S,p1:"(none)",p2:"(none)"});save();renderAll()};
