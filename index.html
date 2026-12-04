@@ -149,7 +149,7 @@ footer{max-width:720px;margin:10px auto 0;padding:16px 18px 34px;color:var(--mut
   <h2>Your workers</h2>
   <div class="workers" id="workerList"></div>
   <button class="addbtn" id="addWorker">+ Add worker</button>
-  <p class="hint">Set each worker's talent and power-ups to match the game. Talent makes matching recipes 20% faster: Sweets for cookies, cakes, custards and meringues, Bread &amp; Pastry for bread, pastries, pies and tarts. Tap a name to rename it.</p>
+  <p class="hint">Set where each worker works and their perks to match the game. Every worker can bake every recipe at the same speed now, so perks decide what they're best at.</p>
 </section>
 
 <section id="recipes">
@@ -183,14 +183,14 @@ footer{max-width:720px;margin:10px auto 0;padding:16px 18px 34px;color:var(--mut
 
   <h2>Best cashier perk pairs</h2>
   <div class="list" id="cashPairs"></div>
-  <p class="hint">For a worker with the Cashier talent on the register. Only the "customers pay more" parts of perks count there.</p>
+  <p class="hint">For a worker on the register. Only the "customers pay more" parts of perks count there.</p>
 
   <h2>Baker vs cashier</h2>
   <div class="two">
     <div class="list"><div class="listhead">🧑‍🍳 Best for bakers</div><div id="bakerPerks"></div></div>
     <div class="list"><div class="listhead">💰 Best for cashiers</div><div id="cashPerks"></div></div>
   </div>
-  <p class="hint">The game doesn't say which half of a perk works where. This guesses that "bakes" parts help bakers and "customers pay more" parts help the cashier. A worker with the Cashier talent makes customers pay 5% more at the register, so they should go on the register.</p>
+  <p class="hint">The game doesn't say which half of a perk works where. This guesses that "bakes" parts help bakers and "customers pay more" parts help the cashier.</p>
 
   <h2>Special food</h2>
   <div class="card">
@@ -216,7 +216,7 @@ footer{max-width:720px;margin:10px auto 0;padding:16px 18px 34px;color:var(--mut
     <div class="set"><div><b>Walk to display case</b><div class="small muted">Average seconds per trip</div></div><input type="number" id="sWalk" min="0" step="0.5"></div>
     <div class="set"><div><b>Superstar always on</b><div class="small muted">Tick if a Superstar worker isn't in your list</div></div><input type="checkbox" id="sStar"></div>
   </div>
-  <p class="hint">Fixed from the game: Golden items sell for 1.5×, Skilled Paws and Superstar are +15% speed, and a worker's talent bakes matching recipes 20% faster.</p>
+  <p class="hint">Fixed from the game: Golden items sell for 1.5×, Skilled Paws is +15% speed, and Superstars stack: +15%, then +10%, then +5%.</p>
   <button class="resetbtn" id="reset">Reset everything</button>
 </section>
 </main>
@@ -323,16 +323,17 @@ const HAND=[
 ["Hard","Lattice Peony Mooncake","1m 45s","47s","-","-","47s",624,257,367,468.51,""]
 ].map(r=>({grp:r[0],name:r[1],cook:r[2],oven:r[3],asm:r[4],asm5:r[5],total:r[6],price:r[7],cost:r[8],profit:r[9],ppm:r[10],note:r[11]}));
 
-const GOLD=1.5,SKILL=.15,STAR=.15;
+const GOLD=1.5,SKILL=.15,STAR=.15,STAR_STACK=[0,.15,.25,.30];
 const tsec=t=>{const m=String(t).trim().match(/^(?:(\d+)m)?\s*(?:([\d.]+)s)?$/);return m?(+(m[1]||0))*60+(+(m[2]||0)):NaN};
-const TALENTS=[S,B,"Cashier"];
+const TALENTS=["Workstation","Cash register"];
 const PERKS=["(none)","Skilled Paws","Fast Feet","Double Up","Golden Paws","Jackpot","Superstar"];
-const PERK_INFO={"Skilled Paws":["★","Works 15% faster"],"Fast Feet":["★","Runs to the display case twice as fast"],"Double Up":["★★","1 in 8 bakes makes two, 1 in 8 customers pays 50% more"],"Golden Paws":["★★★","1 in 3 bakes is Golden, 1 in 3 customers pays 25% more"],"Jackpot":["★★★★","1 in 20 customers pays triple"],"Superstar":["★★★★","Every worker gets +15% speed when 1+ Superstar is working"]};
-const DEFAULTS={workers:[{name:"Snowy Bunny",talent:S,p1:"Skilled Paws",p2:"Superstar"},{name:"Honey Bear",talent:B,p1:"Double Up",p2:"Fast Feet"},{name:"Black Bear",talent:B,p1:"Jackpot",p2:"Golden Paws"},{name:"Panda",talent:B,p1:"Double Up",p2:"Golden Paws"}],walk:5,starOn:false,ovens:4};
+const PERK_INFO={"Skilled Paws":["★","Works 15% faster"],"Fast Feet":["★","Runs to the display case twice as fast"],"Double Up":["★★","1 in 8 bakes makes two, 1 in 8 customers pays 50% more"],"Golden Paws":["★★★","1 in 3 bakes is Golden, 1 in 3 customers pays 25% more"],"Jackpot":["★★★★","1 in 20 customers pays triple"],"Superstar":["★★★★","The whole bakery works 15% faster. A 2nd Superstar adds 10%, a 3rd 5%"]};
+const DEFAULTS={workers:[{name:"Snowy Bunny",talent:"Workstation",p1:"Skilled Paws",p2:"Superstar"},{name:"Honey Bear",talent:"Workstation",p1:"Double Up",p2:"Fast Feet"},{name:"Black Bear",talent:"Workstation",p1:"Jackpot",p2:"Golden Paws"},{name:"Panda",talent:"Workstation",p1:"Double Up",p2:"Golden Paws"}],walk:5,starOn:false,ovens:4};
 
 let st=null;
 try{st=JSON.parse(localStorage.getItem("bakeryPlanner2"))}catch(e){}
-if(!st){st=JSON.parse(JSON.stringify(DEFAULTS));try{const old=JSON.parse(localStorage.getItem("bakeryPlanner"));if(old&&old.workers)st.workers=old.workers.map(w=>({name:w.name,talent:w.talent,p1:w.p1,p2:w.p2}))}catch(e){}}
+if(st&&st.workers)st.workers.forEach(w=>{if(w.talent==="Cashier")w.talent="Cash register";else if(w.talent!=="Cash register")w.talent="Workstation"});
+if(!st){st=JSON.parse(JSON.stringify(DEFAULTS));try{const old=JSON.parse(localStorage.getItem("bakeryPlanner"));if(old&&old.workers)st.workers=old.workers.map(w=>({name:w.name,talent:(w.talent==="Cashier"||w.talent==="Cash register")?"Cash register":"Workstation",p1:w.p1,p2:w.p2}))}catch(e){}}
 const save=()=>{try{localStorage.setItem("bakeryPlanner2",JSON.stringify(st))}catch(e){}};
 
 const $=id=>document.getElementById(id);
@@ -352,11 +353,13 @@ function perk(n){switch(n){
   case"Golden Paws":return{m:(1+(GOLD-1)/3)*(1+.25/3),sp:1,w:1};
   case"Jackpot":return{m:1.1,sp:1,w:1};
   default:return{m:1,sp:1,w:1}}}
-const starActive=()=>st.starOn||st.workers.some(w=>w.p1==="Superstar"||w.p2==="Superstar");
-function combo(a,b,forceStar){const x=perk(a),y=perk(b);let sp=x.sp*y.sp;if(starActive()||forceStar)sp*=1+STAR;return{m:x.m*y.m,sp,w:x.w*y.w}}
+const starCount=()=>{let n=st.workers.filter(w=>w.p1==="Superstar"||w.p2==="Superstar").length;if(st.starOn&&n===0)n=1;return Math.min(n,3)};
+const starActive=()=>starCount()>0;
+/* 1st Superstar +15%, 2nd +10%, 3rd +5% */
+function combo(a,b,forceStar){const x=perk(a),y=perk(b);let sp=x.sp*y.sp;const n=Math.max(starCount(),forceStar?1:0);sp*=1+STAR_STACK[Math.min(n,3)];return{m:x.m*y.m,sp,w:x.w*y.w}}
 const perSec=(r,c)=>r.price*c.m/(r.t/c.sp+st.walk/c.w);
 const baseSec=r=>r.price/(r.t+st.walk);
-const TALENT=1.2;
+const TALENT=1; /* talents were removed from the game */
 function bestFor(w){const c=combo(w.p1,w.p2);let best=null,v=-1;RECIPES.forEach(r=>{const x=perSec(r,r.cat===w.talent?{...c,sp:c.sp*TALENT}:c);if(x>v){v=x;best=r}});return{r:best,v,c}}
 function rankBy(list,key){list.forEach(a=>a._rank=a[key]==null?null:1+list.filter(b=>b[key]!=null&&b[key]>a[key]+1e-9).length)}
 
@@ -368,12 +371,12 @@ function renderWorkers(){
   <div class="wcard">
     <div class="wtop"><input class="wname" data-i="${i}" value="${esc(w.name)}" aria-label="Worker name"><button class="iconbtn rm" data-i="${i}" aria-label="Remove">✕</button></div>
     <div class="wsel">
-      <div><label>Talent</label><select data-i="${i}" data-k="talent">${opt(w.talent,TALENTS)}</select></div>
+      <div><label>Working at</label><select data-i="${i}" data-k="talent">${opt(w.talent,TALENTS)}</select></div>
       <div><label>Perk 1</label><select data-i="${i}" data-k="p1">${opt(w.p1,PERKS)}</select></div>
       <div><label>Perk 2</label><select data-i="${i}" data-k="p2">${opt(w.p2,PERKS)}</select></div>
     </div>
-    ${w.talent==="Cashier"?cashierResult(w):`<div class="wresult">
-      <div><div class="what">Bake ${b.r.name}</div><div class="how">${b.c.m.toFixed(2)}× money · ${(b.c.sp*(b.r.cat===w.talent?TALENT:1)).toFixed(2)}× speed${b.r.cat===w.talent?" (incl. talent)":""}</div></div>
+    ${w.talent==="Cash register"?cashierResult(w):`<div class="wresult">
+      <div><div class="what">Bake ${b.r.name}</div><div class="how">${b.c.m.toFixed(2)}× money · ${(b.c.sp*(b.r.cat===w.talent?TALENT:1)).toFixed(2)}× speed</div></div>
       <div class="money">${m0(b.v*3600)}<div class="how">per hour</div></div>
     </div>`}
   </div>`}).join("");
@@ -443,8 +446,8 @@ function renderPerks(){
   $("comboList").innerHTML=list.map(c=>`<div class="item"><div class="row" style="cursor:default">${rankDot(c.k)}<div class="mid"><div class="name">${c.a} + ${c.b}</div></div><div class="right"><div class="v">${short(c.v*3600)}</div><div class="u">per hour</div></div></div></div>`).join("");
   const wt=st.walk;
   const bake=n=>{const p={"Skilled Paws":{m:1,sp:1+SKILL,w:1},"Fast Feet":{m:1,sp:1,w:2},"Double Up":{m:1+1/8,sp:1,w:1},"Golden Paws":{m:1+(GOLD-1)/3,sp:1,w:1}}[n]||{m:1,sp:1,w:1};return(pan.price*p.m/(pan.t/p.sp+wt/p.w))/(pan.price/(pan.t+wt))};
-  const bk=[["Golden Paws",bake("Golden Paws"),"1 in 3 bakes is Golden"],["Superstar",1+STAR,"Whole bakery bakes faster"],["Skilled Paws",bake("Skilled Paws"),"Bakes faster"],["Double Up",bake("Double Up"),"1 in 8 bakes makes two"],["Fast Feet",bake("Fast Feet"),"Only helps short bakes"],["Jackpot",1,"Does nothing for baking"],["Matching talent",(pan.price/(pan.t/TALENT+wt))/(pan.price/(pan.t+wt)),"Sweets or Bread & Pastry talent bakes 20% faster"]].sort((a,b)=>b[1]-a[1]);
-  const ck=[["Superstar",1+STAR,"Whole bakery serves faster"],["Jackpot",1.1,"1 in 20 customers pays triple"],["Golden Paws",1+.25/3,"1 in 3 customers pays 25% more"],["Double Up",1+.5/8,"1 in 8 customers pays 50% more"],["Cashier talent",1.05,"Customers pay 5% more at the register"],["Skilled Paws",null,"Serves faster if a line builds up"],["Fast Feet",1,"Does nothing at the register"]];
+  const bk=[["Golden Paws",bake("Golden Paws"),"1 in 3 bakes is Golden"],["Superstar",1+STAR,"Whole bakery +15% (2nd +10%, 3rd +5%)"],["Skilled Paws",bake("Skilled Paws"),"Bakes faster"],["Double Up",bake("Double Up"),"1 in 8 bakes makes two"],["Fast Feet",bake("Fast Feet"),"Only helps short bakes"],["Jackpot",1,"Does nothing for baking"]].sort((a,b)=>b[1]-a[1]);
+  const ck=[["Superstar",1+STAR,"Whole bakery serves faster"],["Jackpot",1.1,"1 in 20 customers pays triple"],["Golden Paws",1+.25/3,"1 in 3 customers pays 25% more"],["Double Up",1+.5/8,"1 in 8 customers pays 50% more"],["Skilled Paws",null,"Serves faster if a line builds up"],["Fast Feet",1,"Does nothing at the register"]];
   const perkRows=l=>l.map(p=>`<div class="perk"><div><div class="pn">${p[0]}</div><div class="pd">${p[2]}</div></div><div class="pv">${p[1]==null?"?":"+"+Math.round((p[1]-1)*100)+"%"}</div></div>`).join("");
   $("bakerPerks").innerHTML=perkRows(bk);$("cashPerks").innerHTML=perkRows(ck);
   $("puList").innerHTML=P.map(n=>{const x=perk(n);const parts=[];if(x.m!==1)parts.push("+"+Math.round((x.m-1)*100)+"% money");if(x.sp!==1)parts.push("+"+Math.round((x.sp-1)*100)+"% speed");if(x.w!==1)parts.push("2× walk speed");if(n==="Superstar")parts.push("+15% speed for all");
@@ -455,15 +458,15 @@ function renderPerks(){
 function renderSettings(){$("sWalk").value=st.walk;$("sStar").checked=!!st.starOn}
 
 /* ---------- cashier ---------- */
-const CASH_TALENT=.05;
+const CASH_TALENT=0;
 const cashPart=p=>({"Jackpot":1+2/20,"Golden Paws":1+.25/3,"Double Up":1+.5/8})[p]||1;
 const pctTxt=m=>"+"+Math.round((m-1)*100)+"%";
 function cashierResult(w){
-  const parts=[1+CASH_TALENT,...[w.p1,w.p2].map(cashPart).filter(x=>x>1)];
+  const parts=[...[w.p1,w.p2].map(cashPart).filter(x=>x>1)];
   const m=parts.reduce((a,b)=>a*b,1);
   const math=parts.map(x=>+x.toFixed(4)).join(" × ");
   return `<div class="wresult cash">
-      <div><div class="what">🛎️ Put on the Cash Register</div><div class="how">${math}${parts.length>1?" = "+m.toFixed(3):""} · +${m0((m-1)*1000)} per $1,000 sold</div></div>
+      <div><div class="what">🛎️ Put on the Cash Register</div><div class="how">${parts.length?math+(parts.length>1?" = "+m.toFixed(3):"")+" · +"+m0((m-1)*1000)+" per $1,000 sold":"No money perks. Golden Paws, Double Up or Jackpot help here"}</div></div>
       <div class="money">${pctTxt(m)}<div class="how">customers pay</div></div>
     </div>`;
 }
@@ -471,7 +474,7 @@ function renderCashPairs(){
   const P=PERKS.slice(1),pairs=[];
   for(let i=0;i<P.length;i++)for(let j=i+1;j<P.length;j++){const a=P[i],b=P[j];pairs.push({a,b,v:cashPart(a)*cashPart(b)*(1+CASH_TALENT),f:(a==="Superstar"||b==="Superstar")+(a==="Skilled Paws"||b==="Skilled Paws")})}
   pairs.sort((x,y)=>y.v-x.v||y.f-x.f);
-  $("cashPairs").innerHTML=pairs.slice(0,5).map((c,i)=>`<div class="item"><div class="row" style="cursor:default">${rankDot(i+1)}<div class="mid"><div class="name">${c.a} + ${c.b}</div><div class="meta">with the Cashier talent</div></div><div class="right"><div class="v">${pctTxt(c.v)}</div><div class="u">customers pay</div></div></div></div>`).join("");
+  $("cashPairs").innerHTML=pairs.slice(0,5).map((c,i)=>`<div class="item"><div class="row" style="cursor:default">${rankDot(i+1)}<div class="mid"><div class="name">${c.a} + ${c.b}</div><div class="meta">on the register</div></div><div class="right"><div class="v">${pctTxt(c.v)}</div><div class="u">customers pay</div></div></div></div>`).join("");
 }
 try{$("hSort").value="best"}catch(e){}
 const slugOf=n=>n.toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");
@@ -502,7 +505,7 @@ function renderQuests(){const rows=QUESTS.map(q=>{const open=qOpen.has(q.k);
 function renderAll(){renderWorkers();renderRecipes();renderHand();renderPerks();renderCashPairs();renderQuests()}
 $("sWalk").oninput=e=>{const v=parseFloat(e.target.value);if(!isNaN(v)&&v>=0){st.walk=v;save();renderAll()}};
 $("sStar").onchange=e=>{st.starOn=e.target.checked;save();renderAll()};
-$("addWorker").onclick=()=>{st.workers.push({name:"Worker "+(st.workers.length+1),talent:S,p1:"(none)",p2:"(none)"});save();renderAll()};
+$("addWorker").onclick=()=>{st.workers.push({name:"Worker "+(st.workers.length+1),talent:"Workstation",p1:"(none)",p2:"(none)"});save();renderAll()};
 $("reset").onclick=()=>{st=JSON.parse(JSON.stringify(DEFAULTS));save();renderSettings();renderAll()};
 $("rSearch").oninput=renderRecipes;$("rSort").onchange=renderRecipes;
 $("hSearch").oninput=renderHand;$("hSort").onchange=renderHand;
