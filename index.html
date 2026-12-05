@@ -161,7 +161,7 @@ footer{max-width:720px;margin:10px auto 0;padding:16px 18px 34px;color:var(--mut
     </select>
   </div>
   <div class="list" id="rList"></div>
-  <p class="hint">Money per hour for normal items with no power-ups, including a 5-second walk to the case. Tap a recipe for more.</p>
+  <p class="hint">Money per hour for normal items with no power-ups, including a 3-second walk to the case. Tap a recipe for more.</p>
 </section>
 
 <section id="hand">
@@ -328,10 +328,11 @@ const tsec=t=>{const m=String(t).trim().match(/^(?:(\d+)m)?\s*(?:([\d.]+)s)?$/);
 const TALENTS=["Workstation","Cash register"];
 const PERKS=["(none)","Skilled Paws","Fast Feet","Double Up","Golden Paws","Jackpot","Superstar"];
 const PERK_INFO={"Skilled Paws":["★","Works 15% faster"],"Fast Feet":["★","Runs to the display case twice as fast"],"Double Up":["★★","1 in 8 bakes makes two, 1 in 8 customers pays 50% more"],"Golden Paws":["★★★","1 in 3 bakes is Golden, 1 in 3 customers pays 25% more"],"Jackpot":["★★★★","1 in 20 customers pays triple"],"Superstar":["★★★★","The whole bakery works 15% faster. A 2nd Superstar adds 10%, a 3rd 5%"]};
-const DEFAULTS={workers:[{name:"Snowy Bunny",talent:"Workstation",p1:"Skilled Paws",p2:"Superstar"},{name:"Honey Bear",talent:"Workstation",p1:"Double Up",p2:"Fast Feet"},{name:"Black Bear",talent:"Workstation",p1:"Jackpot",p2:"Golden Paws"},{name:"Panda",talent:"Workstation",p1:"Double Up",p2:"Golden Paws"}],walk:5,starOn:false,ovens:4};
+const DEFAULTS={workers:[{name:"Snowy Bunny",talent:"Workstation",p1:"Skilled Paws",p2:"Superstar"},{name:"Honey Bear",talent:"Workstation",p1:"Double Up",p2:"Fast Feet"},{name:"Black Bear",talent:"Workstation",p1:"Jackpot",p2:"Golden Paws"},{name:"Panda",talent:"Workstation",p1:"Double Up",p2:"Golden Paws"}],walk:3,starOn:false,ovens:4};
 
 let st=null;
 try{st=JSON.parse(localStorage.getItem("bakeryPlanner2"))}catch(e){}
+if(st&&!st.walk3){if(st.walk===5)st.walk=3;st.walk3=1}
 if(st&&st.workers)st.workers.forEach(w=>{if(w.talent==="Cashier")w.talent="Cash register";else if(w.talent!=="Cash register")w.talent="Workstation"});
 if(!st){st=JSON.parse(JSON.stringify(DEFAULTS));try{const old=JSON.parse(localStorage.getItem("bakeryPlanner"));if(old&&old.workers)st.workers=old.workers.map(w=>({name:w.name,talent:(w.talent==="Cashier"||w.talent==="Cash register")?"Cash register":"Workstation",p1:w.p1,p2:w.p2}))}catch(e){}}
 const save=()=>{try{localStorage.setItem("bakeryPlanner2",JSON.stringify(st))}catch(e){}};
@@ -349,9 +350,9 @@ const pill=c=>c===S?'<span class="pill s">Sweets</span>':c===B?'<span class="pil
 function perk(n){switch(n){
   case"Skilled Paws":return{m:1,sp:1+SKILL,w:1};
   case"Fast Feet":return{m:1,sp:1,w:2};
-  case"Double Up":return{m:(1+1/8)*(1+.5/8),sp:1,w:1};
-  case"Golden Paws":return{m:(1+(GOLD-1)/3)*(1+.25/3),sp:1,w:1};
-  case"Jackpot":return{m:1.1,sp:1,w:1};
+  case"Double Up":return{m:1+1/8,sp:1,w:1}; /* baking part only: customer bonus counts at the register */
+  case"Golden Paws":return{m:1+(GOLD-1)/3,sp:1,w:1};
+  case"Jackpot":return{m:1,sp:1,w:1};
   default:return{m:1,sp:1,w:1}}}
 const starCount=()=>{let n=st.workers.filter(w=>w.p1==="Superstar"||w.p2==="Superstar").length;if(st.starOn&&n===0)n=1;return Math.min(n,3)};
 const starActive=()=>starCount()>0;
